@@ -8,9 +8,6 @@ function valleyLighting() {
     beams = { value: 0 },
     tintWater = { value: new T.Color() };
   brook.uniforms.tintWater = tintWater;
-  brook.fragmentShader =
-    "uniform vec3 tintWater;\n" +
-    brook.fragmentShader.replace("vec4(col,1.)", "vec4(col*tintWater,1.)");
   // Paint damp soil in world space. Break up the reflected sky at grazing angles.
   field.onBeforeCompile = (s) => {
     s.uniforms.clouds = { value: panorama };
