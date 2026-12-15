@@ -6,11 +6,9 @@ const satchelUI = (() => {
     held = document.getElementById("held");
   let page = 0,
     index = 0,
-    book = false,
-    returnTo = 0,
     items = [],
     sound;
-  const pages = () => (book ? 5 : 2);
+  const pages = () => 2;
 
   // Pixel bounds include a transparent gutter around each painted silhouette.
   const bounds = [
@@ -113,7 +111,6 @@ const satchelUI = (() => {
       : icon(cropIndex(j));
   const title = (j) =>
     crops[cropIndex(j)][D.en] + (j < 60 ? tr("种子", " seeds") : "");
-  const known = (j) => !book || D.found.includes(j - 60);
   function rustle() {
     try {
       sound ??= new AudioContext();
@@ -123,7 +120,11 @@ const satchelUI = (() => {
       let prev = 0;
       for (let i = 0; i < n; i++) {
         prev = 0.82 * prev + 0.18 * (Math.random() - 0.5);
-        data[i] = prev * 0.38 * Math.sin((Math.PI * i) / n) ** 2;
+        data[i] =
+          prev *
+          ((D.volume ?? 65) / 100) *
+          0.58 *
+          Math.sin((Math.PI * i) / n) ** 2;
       }
       const src = sound.createBufferSource();
       src.buffer = b;
@@ -139,26 +140,11 @@ const satchelUI = (() => {
     index = page * 12;
     render();
   }
-  function toggle() {
-    if (book) {
-      book = false;
-      index = returnTo;
-    } else {
-      returnTo = index;
-      book = true;
-      index = Math.min(59, Math.max(0, (items[index] ?? 60) % 60));
-    }
-    page = Math.floor(index / 12);
-    rustle();
-    render();
-  }
   function render() {
-    items = book
-      ? Array.from({ length: 60 }, (_, k) => 60 + k)
-      : D.inv.flatMap((v, j) => (v > 0 ? [j] : []));
+    items = D.inv.flatMap((v, j) => (v > 0 ? [j] : []));
     const j = items[index],
       has = j !== undefined,
-      open = has && known(j),
+      open = has,
       k = has ? cropIndex(j) : 0;
     const list = Array.from({ length: 12 }, (_, n) => {
       const pos = page * 12 + n,
@@ -168,16 +154,15 @@ const satchelUI = (() => {
         '<button data-pos="' +
         pos +
         '" aria-label="' +
-        (known(id) ? title(id) : tr("未发现", "Undiscovered")) +
-        (book ? "" : " × " + D.inv[id]) +
+        title(id) +
+        (" × " + D.inv[id]) +
         '" aria-pressed="' +
         (index === pos) +
         '"><span class="cellArt ' +
-        (known(id) ? "" : "unseen") +
         '">' +
         itemArt(id) +
         "</span>" +
-        (book ? "" : '<span class="qty">' + D.inv[id] + "</span>") +
+        ('<span class="qty">' + D.inv[id] + "</span>") +
         "</button>"
       );
     }).join("");
@@ -191,7 +176,7 @@ const satchelUI = (() => {
             : k >= 29 || k === 5
               ? tr("水果", "Fruit")
               : tr("蔬菜", "Veg");
-    const plot = !book && typeof near === "number";
+    const plot = typeof near === "number";
     const clear = plot && D.plots[near],
       plant = plot && !clear && isSeed;
     const actButton =
@@ -214,24 +199,20 @@ const satchelUI = (() => {
             (season() === fav(k) ? tr(" · 当季", " · In season") : "")
           : tr("售价", "Value") + ' <i class="coin"></i> ' + crops[k][4]) +
         "</small></div>"
-      : book
-        ? tr("尚未收获 · 收获后解锁", "Harvest to discover")
-        : tr(
-            items.length ? "这一页还是空的" : "背包里还没有物品",
-            items.length ? "This page is empty" : "Your backpack is empty",
-          );
-    const heading = book ? tr("收获图鉴", "Journal") : tr("背包", "Backpack");
+      : tr(
+          items.length ? "这一页还是空的" : "背包里还没有物品",
+          items.length ? "This page is empty" : "Your backpack is empty",
+        );
+    const heading = tr("背包", "Backpack");
     host.setAttribute("aria-label", heading);
     held.innerHTML = open ? itemArt(j) : "";
     sheet.innerHTML =
       '<div class="bagRow">' +
-      (book
-        ? icon(63, "journalArt")
-        : '<span class="journalArt packMark"></span>') +
+      '<span class="journalArt packMark"></span>' +
       "<strong>" +
       heading +
       '</strong><span class="meter">' +
-      (book ? D.found.length + "/60" : items.length + "/24") +
+      (items.length + "/24") +
       '</span><button id="bagLang" data-do="lang">' +
       tr("EN", "中文") +
       '</button><button class="bagClose" aria-label="' +
@@ -254,15 +235,13 @@ const satchelUI = (() => {
       details +
       actButton +
       '</div><button id="openJournal" data-do="journal">' +
-      (book
-        ? "‹　" + tr("返回背包", "Back to bag")
-        : icon(63) +
-          tr("收获图鉴", "Harvest journal") +
-          "　" +
-          D.found.length +
-          "/60") +
+      (icon(63) +
+        tr("收获图鉴", "Harvest journal") +
+        "　" +
+        D.found.length +
+        "/60") +
       "</button>";
-    if (has && !book) sel = j;
+    if (has) sel = j;
   }
   function select(i, focus) {
     if (i < 0 || i >= items.length) return;
@@ -284,7 +263,7 @@ const satchelUI = (() => {
       render();
     }
     if (cmd === "close") show("");
-    if (cmd === "journal") toggle();
+    if (cmd === "journal") show("journal", (items[index] ?? 60) % 60);
     if (cmd === "prev" || cmd === "next") move(cmd === "prev" ? -1 : 1);
     if (
       cmd === "clear" &&
@@ -304,10 +283,6 @@ const satchelUI = (() => {
     }
   };
   function key(e) {
-    if (e.code === "Escape" && book) {
-      toggle();
-      return true;
-    }
     if (e.code === "PageDown" || e.code === "PageUp") {
       move(e.code === "PageUp" ? -1 : 1);
       return true;
@@ -330,9 +305,11 @@ const satchelUI = (() => {
   return {
     key,
     itemArt,
-    open() {
-      book = false;
-      page = index = 0;
+    icon,
+    rustle,
+    open(slot = 0) {
+      index = D.inv[slot] ? count(D.inv.slice(0, slot)) : 0;
+      page = Math.floor(index / 12);
       host.style.setProperty("--pulp", grain.style.backgroundImage);
       render();
       host.focus();

@@ -343,19 +343,24 @@
     color: #536537;
   }
 </style>
+<link rel="stylesheet" href="village.css?v=4.4" />
 <section id="cover">
-  <strong>MOSSBROOK</strong>
+  <strong id="coverBrand">MOSSBROOK</strong>
   <h1 id="gameTitle">苔溪小屋</h1>
-  <button id="begin">回到田园 →</button><button id="coverLang">EN</button>
+  <span id="vDay"></span><button id="begin">回到田园 →</button
+  ><button id="vSettings"></button><button id="coverLang">EN</button>
 </section>
 
 <canvas id="c"></canvas>
 <div id="grain"></div>
 <header>
   <span class="pill" id="info"></span><button id="lang"></button
-  ><button id="help">?</button>
+  ><button id="options"></button><button id="help">?</button>
 </header>
-<footer><span id="hint" class="pill"></span><button id="bag"></button></footer>
+<footer>
+  <span id="hint" class="pill"></span><button id="vJournal"></button
+  ><button id="bag"></button>
+</footer>
 <button id="use"></button>
 <div id="pad"><div id="dot"></div></div>
 <link rel="stylesheet" href="backpack.css?v=4.2" />
@@ -366,11 +371,13 @@
     </div>
     <div id="sheet"><div id="insideBag"></div></div>
   </section>
+  <section id="village" tabindex="-1" role="dialog" aria-modal="true"></section>
   <aside id="portrait"></aside>
   <article id="panel"></article>
 </div>
 <div id="note" class="pill" hidden></div>
-<script src="backpack.js?v=4.2"></script>
+<script src="backpack.js?v=4.4"></script>
+<script src="village.js?v=4.4"></script>
 <script src="three.min.js"></script>
 <script src="rabbit.js?v=2.0.1"></script>
 <script src="rabbit-materials.js?v=3.0"></script>
@@ -382,10 +389,11 @@
     { sin, cos, PI, abs, min, max, hypot } = Math;
   R.shadowMap.enabled = true;
   R.shadowMap.type = T.PCFSoftShadowMap;
+  let liteGraphics = false;
   function resize() {
     C.aspect = innerWidth / innerHeight;
     C.updateProjectionMatrix();
-    R.setPixelRatio(min(devicePixelRatio, 1.6));
+    R.setPixelRatio(min(devicePixelRatio, liteGraphics ? 0.85 : 1.6));
     R.setSize(innerWidth, innerHeight);
   }
   onresize = resize;
@@ -1521,6 +1529,12 @@
   try {
     Object.assign(D, JSON.parse(localStorage.moss1 || "{}"));
   } catch {}
+  liteGraphics = !!D.lite;
+  resize();
+  document.documentElement.style.setProperty(
+    "--pulp",
+    grain.style.backgroundImage,
+  );
   function save() {
     try {
       localStorage.moss1 = JSON.stringify(D);
@@ -1932,25 +1946,7 @@
     gameTitle.textContent = tr("苔溪小屋", "Mossbrook");
     begin.textContent = tr("回到田园 →", "Enter meadow →");
     lang.textContent = tr("EN", "中文");
-    info.innerHTML =
-      "<span id=brand>" +
-      tr("苔溪小屋", "MOSSBROOK") +
-      "　</span>" +
-      tr(
-        ["春", "夏", "秋", "冬"][season()],
-        ["Spring", "Summer", "Fall", "Winter"][season()],
-      ) +
-      " " +
-      (wetDay() ? (season() === 3 ? "❄" : "☂") : "☀") +
-      " " +
-      tr("第 " + D.day + " 天", "Day " + D.day) +
-      "　🪙 " +
-      D.money;
-    bag.textContent = tr("背包", "Bag") + " · B";
-    hint.textContent = tr(
-      "WASD 移动　拖动视角　E 互动",
-      "WASD Walk　Drag to look　E Interact",
-    );
+    village.hud();
     save();
   }
   const lanterns = group(S),
@@ -2006,40 +2002,10 @@
     styleHome();
     show("goods");
   }
-  function sellTab() {
-    let i = D.inv.findIndex((a, j) => j >= 60 && a);
-    if (i < 0) return toast(tr("暂无收成", "No produce yet"));
-    show("shop", i);
-  }
   function clearPlot() {
     D.plots[near] = null;
     grow();
     show("");
-  }
-  function goods() {
-    panel.innerHTML +=
-      "<p>" +
-      tr("购买后自动布置或使用", "Upgrades apply immediately") +
-      "</p>" +
-      wares
-        .map(
-          (a, j) =>
-            '<p><button onclick="furnish(' +
-            j +
-            ')">' +
-            a[D.en] +
-            " · " +
-            (D.owned.includes(j)
-              ? j === 2
-                ? tr("换装", "Toggle")
-                : "✓"
-              : a[2]) +
-            "</button></p>",
-        )
-        .join("") +
-      "<button onclick=\"show('shop')\">" +
-      tr("返回种子店", "Seeds") +
-      "</button>";
   }
   styleHome();
 
@@ -2077,31 +2043,22 @@
               : tr("浇水", "Water"));
   }
   function show(m, s = 0) {
+    const previous = mode;
     veil.dataset.view = m;
     mode = m;
-    sel = s;
     veil.hidden = !m;
     keys = {};
     joy = [0, 0];
+    if (!m) document.activeElement?.blur();
     update();
     if (!m) return;
-    if (m === "bag") return satchelUI.open();
-    let title =
-      m === "help"
-        ? tr("田园手记", "Field notes")
-        : m === "plant"
-          ? tr("播种", "Plant")
-          : label(m);
+    if (village.types.includes(m)) return village.enter(m, s, previous);
+    sel = s;
+    if (m === "bag") return satchelUI.open(s);
     panel.innerHTML =
       '<button style="float:right" onclick="show(\'\')">×</button><h2>' +
-      title +
+      tr("田园手记", "Field notes") +
       "</h2>";
-    if (m === "goods") return goods();
-    if (m === "shop")
-      panel.innerHTML +=
-        '<button style="float:right" onclick="show(&quot;goods&quot;)">' +
-        label("goods") +
-        "</button>";
     if (m === "help") {
       panel.innerHTML +=
         tr(
@@ -2115,94 +2072,6 @@
         "</p>";
       return;
     }
-    const choices = Array.from({ length: 122 }, (_, j) => j).filter((j) =>
-      m === "plant"
-        ? j < 60 && D.inv[j]
-        : m === "shop"
-          ? j < 60 || D.inv[j]
-          : D.inv[j] || (m === "store" && D.store[j]),
-    );
-    if (!choices.includes(s)) sel = s = choices[0];
-    if (!choices.length) {
-      panel.innerHTML += tr(
-        "空空的，过桥看看吧。",
-        "Empty. Visit the shop across the bridge.",
-      );
-      return;
-    }
-    const item = (j) => crops[j >= 120 ? j - 60 : j % 60],
-      name = (j) => item(j)[D.en] + (j < 60 ? tr("种子", " seeds") : "");
-    let a = item(s),
-      page = Math.floor(choices.indexOf(s) / 24),
-      btn = (f, t) =>
-        '<button class="on" onclick="trade(' + f + ')">' + t + "</button>";
-    panel.innerHTML +=
-      '<div class="pages">' +
-      (m === "shop"
-        ? '<button onclick="show(mode,0)">' +
-          tr("买种", "Buy") +
-          '</button><button onclick="sellTab()">' +
-          tr("卖出", "Sell") +
-          "</button>"
-        : m === "store"
-          ? tr("随身 / 存放", "Bag / Stored")
-          : tr("随身", "Carried") + " " + count(D.inv) + "/24") +
-      "　" +
-      (choices.length > 24
-        ? '<button onclick="show(mode,' +
-          choices[Math.max(0, (page - 1) * 24)] +
-          ')">‹</button> ' +
-          (page + 1) +
-          " / " +
-          Math.ceil(choices.length / 24) +
-          ' <button onclick="show(mode,' +
-          (choices[(page + 1) * 24] ?? s) +
-          ')">›</button>'
-        : "") +
-      "</div>";
-    let cards = choices
-      .slice(page * 24, page * 24 + 24)
-      .map(
-        (j) =>
-          '<button title="' +
-          name(j) +
-          '" class="' +
-          (j === s ? "on" : "") +
-          '" onclick="show(mode,' +
-          j +
-          ')">' +
-          satchelUI.itemArt(j) +
-          "<small>" +
-          D.inv[j] +
-          (m === "store" ? "/" + D.store[j] : "") +
-          '</small><small style="display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">' +
-          item(j)[D.en] +
-          "</small></button>",
-      );
-    panel.innerHTML +=
-      "<div id=grid>" +
-      cards.join("") +
-      "</div><b>" +
-      name(s) +
-      "</b>　" +
-      (s < 60
-        ? days(s) +
-          tr(" 天", " days") +
-          (season() === fav(s) ? tr(" · 当季", " · In season") : "")
-        : tr("售价 ", "Value ") + a[4]) +
-      "　" +
-      (m === "shop"
-        ? btn(
-            1,
-            s < 60
-              ? tr("购买", "Buy") + " −" + a[3]
-              : tr("出售", "Sell") + " +" + a[4],
-          )
-        : m === "store"
-          ? btn(1, tr("存入", "Store")) + " " + btn(-1, tr("取出", "Take"))
-          : m === "plant"
-            ? btn(1, tr("播种", "Plant"))
-            : tr("✉ 种子", "✉ Seeds"));
   }
   function trade(f) {
     let j = sel,
@@ -2583,6 +2452,11 @@
     grow();
     update();
   }
+  document.getElementById("vJournal").onclick = () =>
+    show("journal", D.found[0] ?? 0);
+  document.getElementById("options").onclick = document.getElementById(
+    "vSettings",
+  ).onclick = () => show("settings");
   lang.onclick = () => {
     note.hidden = true;
     D.en = 1 - D.en;
@@ -2600,8 +2474,15 @@
     last = performance.now();
   };
   onkeydown = (e) => {
+    if (village.key(e)) {
+      e.preventDefault();
+      return;
+    }
+    if (mode === "settings") return;
+    if (!mode && cover.hidden && e.code === "KeyJ")
+      return show("journal", D.found[0] ?? 0);
     if (!cover.hidden) {
-      if (e.code === "Enter") begin.click();
+      if (e.code === "Enter" && e.target === document.body) begin.click();
       return;
     }
     if (mode === "bag" && satchelUI.key(e)) {
@@ -2782,6 +2663,9 @@
       act();
       near = old;
     }
+    const stamp = document.getElementById("vtime");
+    if (stamp && stamp.textContent !== village.clock())
+      stamp.textContent = village.clock();
     let minute = Math.floor(D.clock / 30);
     if (savedMinute !== minute) {
       savedMinute = minute;
@@ -3187,7 +3071,7 @@
         }
       }
       use.hidden = !near;
-      if (near) use.textContent = "E · " + label(near);
+      if (near) village.prompt(label(near));
     }
     R.render(room, C);
   }
@@ -3375,7 +3259,7 @@
       use.style.background =
         trip && trip.t >= trip.bite && trip.reel === null ? "#ad471c" : "";
       use.hidden = near === null;
-      if (near !== null) use.textContent = "E · " + label(near);
+      if (near !== null) village.prompt(label(near));
     }
     weather(dt, t, p);
     atmosphere(t * 0.001);
