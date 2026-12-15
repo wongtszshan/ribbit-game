@@ -89,6 +89,8 @@ function valleyLighting() {
 
   const porch = put(S, new T.PointLight(0xffb35e, 0, 5), 5.65, 1.72, -5.18);
   // Project small moving gaps through overlapping leaf clusters in the shadow pass only.
+  // Remove the moving shadow camera translation from the light-space coordinates.
+  // mvPosition already includes all instance and model transforms.
   const canopy = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
   canopy.onBeforeCompile = (shader) => {
     shader.uniforms.windClock = clockU;
@@ -96,7 +98,7 @@ function valleyLighting() {
       "varying vec2 projectedLeaf;\n" +
       shader.vertexShader.replace(
         "#include <project_vertex>",
-        "#include <project_vertex>\nprojectedLeaf=gl_Position.xy*22.;",
+        "#include <project_vertex>\nprojectedLeaf=mvPosition.xy-viewMatrix[3].xy;",
       );
     shader.fragmentShader =
       "varying vec2 projectedLeaf;uniform float windClock;\n" +
@@ -114,6 +116,12 @@ function valleyLighting() {
     if (o.material === leafMat) o.customDepthMaterial = canopy;
   });
   const draw = forestPass(beams);
+  const right = new T.Vector3(), up = new T.Vector3();
+  const snap = (axis, span, resolution) => {
+    const step = span / resolution;
+    const offset = focus.dot(axis);
+    focus.addScaledVector(axis, Math.round(offset / step) * step - offset);
+  };
   function update(seconds, cold) {
     const h = 6 + D.clock / 120,
       rain = wetDay(),
@@ -142,19 +150,18 @@ function valleyLighting() {
     hemi.intensity = 1.24 - 0.32 * warmth - 0.61 * night;
     fill.color.set(0xfff5e5).lerp(tint.set(0x9cbdff), night);
     fill.intensity = 0.72 - 0.29 * warmth - 0.39 * night;
-    // Snap shadow focus to texels to suppress shimmer while walking.
-    const step = 44 / 2048;
-    focus.set(
-      Math.round(bunny.position.x / step) * step,
-      0,
-      Math.round(bunny.position.z / step) * step,
-    );
+    // Align texels in the sun's own image plane, even at oblique sun angles.
+    const angle = (h - 12) * 0.213;
+    sun.position.set(-22 * sin(angle), 9 + 17 * max(0, cos(angle)), 10);
+    right.crossVectors(sun.shadow.camera.up, sun.position).normalize();
+    up.crossVectors(sun.position, right).normalize();
+    focus.set(bunny.position.x, 0, bunny.position.z);
+    const { camera, mapSize } = sun.shadow;
+    snap(right, camera.right - camera.left, mapSize.x);
+    snap(up, camera.top - camera.bottom, mapSize.y);
     sun.target.position.copy(focus);
     sun.target.updateMatrixWorld();
-    const angle = (h - 12) * 0.213;
-    sun.position
-      .set(-22 * sin(angle), 9 + 17 * max(0, cos(angle)), 10)
-      .add(focus);
+    sun.position.add(focus);
     mats[0xffb53b].emissiveIntensity = 0.32 + lamps * 1.7;
     mats[0xffbf48].emissiveIntensity = 0.22 + lamps * 1.9;
     lampMat.opacity = 0.04 + lamps * 0.78;
