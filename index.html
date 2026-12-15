@@ -309,8 +309,62 @@
     }
   }
 
-
-@media(min-width:851px){#veil:not([data-view=help]) article{height:min(74vh,545px);border-radius:0 16px 16px 0}}
+  @media (min-width: 851px) {
+    #veil:not([data-view="help"]) article {
+      height: min(74vh, 545px);
+      border-radius: 0 16px 16px 0;
+    }
+  }
+  #grain {
+    opacity: 0.045;
+  }
+  body:after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 54%, #23191742);
+    pointer-events: none;
+  }
+  header,
+  footer,
+  #use,
+  #note {
+    z-index: 1;
+  }
+  header {
+    z-index: 3;
+  }
+  #note {
+    z-index: 5;
+  }
+  #hint {
+    background: #29221591;
+    color: #fff7dc;
+    font-weight: 500;
+    letter-spacing: 0.6px;
+  }
+  footer {
+    justify-content: space-between;
+    flex-direction: row-reverse;
+  }
+  #bag {
+    order: -1;
+    background: #47341fe0;
+    color: #fff2d1;
+  }
+  #info,
+  #lang,
+  #help {
+    background: #fff6dded;
+    color: #44371d;
+    border: 1px solid #fff9;
+  }
+  #info {
+    font-size: 14px;
+  }
+  #brand {
+    color: #536537;
+  }
 </style>
 <section id="cover">
   <strong>MOSSBROOK</strong>
@@ -350,8 +404,8 @@
   onresize = resize;
   resize();
   S.background = new T.Color(0x87b6cb);
-  S.fog = new T.FogExp2(0xc0d2be, 0.026);
-  S.add(new T.HemisphereLight(0xfff5e4, 0xffdeca, 1.84));
+  S.fog = new T.FogExp2(0xc0d2be, 0.023);
+  S.add(new T.HemisphereLight(0xfff8ee, 0xebcdc3, 1.84));
   let sun = new T.DirectionalLight(0xffe2ad, 2.05);
   sun.position.set(-14, 20, 9);
   S.add(sun);
@@ -416,61 +470,7 @@
     milk = 0xffefcb,
     red = 0xdf582e,
     green = 0x647a39;
-  let ground = new T.PlaneGeometry(160, 160, 1, 1);
-  ground.rotateX(-PI / 2);
-  function floor(x, w) {
-    let f = shape(S, ground, 0xa9bb56, x, 0, 0, w / 160, 1, 1);
-    f.castShadow = false;
-  }
-  floor(38, 84);
-  floor(-44, 72);
-  B(world, 0x589da7, -6, -0.24, 0, 4, 0.14, 150);
-  for (let i = 0; i < 160; i++)
-    E(
-      world,
-      0xbce1cc,
-      -7.8 + rand() * 3.6,
-      -0.164,
-      rand() * 48 - 24,
-      0.06 + rand() * 0.23,
-      0.005,
-      0.035,
-    );
-  for (let i = 0; i < 95; i++) {
-    let z = rand() * 44 - 22;
-    if (abs(z - 1) < 1.6) continue;
-    let r = 0.15 + rand() * 0.55;
-    E(
-      world,
-      i % 2 ? 0x858467 : 0xafa186,
-      i % 2 ? -4 : -8,
-      -0.18,
-      z,
-      r,
-      r * 0.8,
-      r,
-    );
-  }
-  function path(x, z, X, Z, w) {
-    let a = B(
-      world,
-      0xe3b676,
-      (x + X) / 2,
-      0.006,
-      (z + Z) / 2,
-      w,
-      0.014,
-      hypot(X - x, Z - z),
-    );
-    a.rotation.y = Math.atan2(X - x, Z - z);
-    L(world, 0xe3b676, x, 0.006, z, w / 2, 0.014);
-  }
-  path(0, 20, 0, 1, 2.7);
-  path(0, 1, 2, -3, 2.7);
-  path(2, -3, 5, -6, 2.65);
-  path(-4, 1, 0, 1, 2);
-  path(-8, 1, -11, -2, 2);
-  path(-11, -2, -12, -5, 2);
+
   for (let j = 0; j < 15; j++) {
     let x = -8.45 + j * 0.35,
       y = 0.32 * sin((j / 14) * PI);
@@ -516,6 +516,36 @@
     B(p, dark, 1.59, 5.49, -0.5, 0.8, 0.18, 0.84);
     let front = group(p, 0, 0, 2);
     if (shop) {
+      for (let i of [-1, 1]) {
+        L(front, wood, i * 2.34, 1.26, 1.32, 0.07, 2.52);
+        B(front, 0xb97641, i * 1.44, 0.99, 0.73, 1.44, 0.19, 0.22);
+        for (let j = 0; j < 6; j++)
+          E(
+            front,
+            i < 0 ? 0xe69020 : 0x73a538,
+            i * (0.98 + j * 0.18),
+            1.16,
+            0.55,
+            0.117,
+          );
+        for (let j = 0; j < 5; j++)
+          B(
+            front,
+            0x975830,
+            i * (0.45 + j * 0.414),
+            0.46,
+            0.834,
+            0.38,
+            0.78,
+            0.066,
+          );
+        E(front, milk, i * 0.312, 1.386, 0.641, 0.183, 0.143, 0.062);
+        E(front, dark, i * 0.219, 1.514, 0.753, 0.073);
+        E(front, milk, i * 0.23, 1.54, 0.817, 0.019);
+        E(front, milk, i * 0.32, 0.97, 0.735, 0.14, 0.1, 0.127);
+      }
+      B(front, wood, 0, 0.9, 0.87, 4.92, 0.09, 0.16);
+
       B(front, dark, 0, 1.45, 0, 4.4, 2.35, 0.09);
       B(front, wood, 0, 0.45, 0.38, 4.8, 0.9, 0.8);
       for (let j = -5; j <= 5; j++) {
@@ -573,76 +603,264 @@
   B(chest, dark, 0, 0.8, 0, 1.78, 0.09, 1.12);
   B(chest, 0xffbd43, 0, 0.78, 0.59, 0.28, 0.3, 0.09);
   walls.push([8.9, -5.6, 1.12, 0.92]);
-  function tree(x, z, s) {
+  const mushrooms = group(S);
+  const loader = new T.TextureLoader();
+  function picture(name) {
+    let t = loader.load("assets/world/" + name + ".webp");
+    t.colorSpace = T.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  }
+  let panorama = picture("sky");
+  panorama.wrapS = T.RepeatWrapping;
+  panorama.repeat.x = -3;
+  panorama.offset.x = 0.14;
+  let sky = put(
+    S,
+    new T.Mesh(
+      new T.CylinderGeometry(48, 48, 35, 128, 1, true),
+      new T.MeshBasicMaterial({ map: panorama, side: T.BackSide, fog: false }),
+    ),
+    0,
+    13,
+    0,
+  );
+  const leafMat = new T.MeshBasicMaterial({
+      map: picture("oak"),
+      alphaTest: 0.54,
+      side: T.DoubleSide,
+    }),
+    quad = new T.PlaneGeometry(1, 1);
+  function crown(x, y, z, r) {
+    for (let i = 0; i < 3; i++) {
+      let f = put(world, new T.Mesh(quad, leafMat), x, y, z);
+      f.rotation.y = (i * PI) / 3 + 0.41;
+      f.rotation.x = -0.13;
+      f.scale.set(r, r * 0.64, 1);
+      f.castShadow = true;
+    }
+  }
+  function oak(x, z, s) {
     let p = group(world, x, 0, z);
     p.scale.setScalar(s);
-    L(p, wood, 0, 2, 0, 0.33, 4);
-    for (let i = -1; i <= 1; i++) {
-      L(p, wood, i * 0.54, 3, 0, 0.17, 2.4).rotation.z = -i * 0.59;
-      E(
-        p,
-        [0x60813f, 0x8fa335, 0x799139][i + 1],
-        i * 1.53,
-        4.2 + !i * 1.35,
-        rand(),
-        2,
-        1.89,
-        2,
+    shape(
+      p,
+      new T.CylinderGeometry(0.19, 0.45, 4.5, 9),
+      dark,
+      0,
+      2.14,
+      0,
+      1,
+      1,
+      1,
+    ).rotation.z = 0.083;
+    for (let i = 0; i < 5; i++) {
+      let a = i * 2.4,
+        q = group(p);
+      q.rotation.y = a;
+      E(q, dark, 0.33, 0.16, 0, 0.63, 0.16, 0.16).rotation.z = -0.32;
+      L(q, dark, 0.55, 3.26, 0, 0.15, 2.8).rotation.z = -0.69;
+      crown(
+        x + cos(a) * 1.7 * s,
+        (4.55 + sin(i * 4) * 0.62) * s,
+        z - sin(a) * 1.7 * s,
+        4.5 * s,
       );
     }
-    walls.push([x, z, s * 0.36 + 0.26, s * 0.36 + 0.26]);
+    crown(x, 5.96 * s, z, 5.6 * s);
+    walls.push([x, z, s * 0.45 + 0.25, s * 0.45 + 0.25]);
   }
-  tree(-3.78, 8.7, 1.28);
-  tree(11, -2, 1.3);
-  tree(-15, -2, 1);
-  for (let i = 0; i < 75; i++) {
+  oak(-4.55, 9.8, 1.15);
+  oak(11, -2, 1.32);
+  oak(-17, -5, 1);
+  oak(13, 10, 1.05);
+  oak(-11, 11, 1.14);
+  for (let i = 0; i < 37; i++) {
     let a = i * 2.4,
-      r = 19 + rand() * 11,
-      x = r * cos(a),
-      z = r * sin(a);
-    if (abs(x + 6) > 2) tree(x, z, 0.8 + rand() * 1.12);
-    if (i < 25)
-      E(world, 0x668b69, 44 * cos(a), -3, 44 * sin(a), 16, 8 + rand() * 8, 15);
+      x = 22 * cos(a),
+      z = 22 * sin(a);
+    if (z < -13 && abs(x) < 12) continue;
+    oak(x, z, 0.57 + rand() * 0.77);
   }
-  for (let i = 0; i < 17; i++) {
-    let a = i * 2.4;
-    for (let j = -2; j <= 2; j++) {
-      let o = E(
-        world,
-        milk,
-        34 * cos(a) + j * 1.73,
-        10 + sin(i) * 4,
-        34 * sin(a),
-        3,
-        3 - abs(j),
-        2,
+  for (let i = 0; i < 90; i++) {
+    let a = i * 2.4,
+      r = 17 + rand() * 5;
+    crown(cos(a) * r, rand() * 0.65, sin(a) * r, 1 + rand() * 3.7);
+  }
+  function road(x, z) {
+    let center = z > 1 ? 0.4 * sin((z - 1) * 0.7) : 0.18 * (1 - z) ** 1.62;
+    return (
+      min(
+        z > -7 ? abs(x - center) - 1.11 : 30,
+        x < 0.1 && x > -12.5 ? abs(z - 1 - min(0, x + 8) * 1.28) - 0.97 : 30,
+      ) +
+      0.11 * sin(6 * z + x * 4) +
+      0.055 * sin(x * 13 - z * 8)
+    );
+  }
+  const turf = document.createElement("canvas");
+  turf.width = turf.height = 1536;
+  const ctx = turf.getContext("2d"),
+    pixels = ctx.createImageData(1536, 1536);
+  for (let j = 0; j < 1536; j++)
+    for (let i = 0; i < 1536; i++) {
+      let x = i / 32 - 24,
+        z = j / 32 - 24,
+        h =
+          sin(x * 0.9 + z * 0.4) +
+          0.48 * cos(z * 2.4 - x) +
+          0.45 * sin(x * 3.1 + z * 2.9) +
+          rand() * 0.7,
+        d = road(x, z),
+        a = min(1, max(0, 0.46 - d * 2 + rand() * 0.31)),
+        v = h * 10 + rand() * 11 - 6,
+        shore = max(0, 1 - abs(abs(x + 6) - 2));
+      let b = (i + j * 1536) * 4;
+      pixels.data[b] = 145 + v * 1.7 + a * (81 - v) - shore * 42;
+      pixels.data[b + 1] = 176 + v + a * (4 - v * 0.4) - shore * 40;
+      pixels.data[b + 2] = 73 + v * 0.6 + a * 50;
+      pixels.data[b + 3] = 255;
+    }
+  ctx.putImageData(pixels, 0, 0);
+  function shade(x, z, w, h) {
+    ctx.save();
+    ctx.translate((x + 24) * 32, (z + 24) * 32);
+    ctx.scale(w * 32, h * 32);
+    let a = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    a.addColorStop(0, "#2420319c");
+    a.addColorStop(1, "#24203100");
+    ctx.fillStyle = a;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+  for (let [x, z, w, d] of walls) shade(x, z, w * 1.85, d * 1.85);
+  shade(5.8, 1.8, 4.7, 2.5);
+  for (let i = 0; i < 29000; i++) {
+    let x = rand() * 40 - 20,
+      z = rand() * 40 - 20;
+    ctx.fillStyle = i % 2 ? "#fff3b630" : "#5b493c23";
+    ctx.beginPath();
+    ctx.ellipse(
+      (x + 24) * 32,
+      (z + 24) * 32,
+      rand() * 4 + 0.5,
+      rand() * 1.4,
+      -0.25,
+      0,
+      7,
+    );
+    ctx.fill();
+  }
+  let map = new T.CanvasTexture(turf);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 8;
+  const field = new T.MeshStandardMaterial({ map });
+  mats[0xa9bb56] = field;
+  for (let [l, r] of [
+    [-24, -8],
+    [-4, 24],
+  ]) {
+    let g = new T.PlaneGeometry(r - l, 48, 80, 128);
+    g.rotateX(-PI / 2);
+    g.translate((r + l) / 2, 0, 0);
+    let a = g.attributes.position;
+    for (let i = 0; i < a.count; i++) {
+      let x = a.getX(i),
+        z = a.getZ(i);
+      g.attributes.uv.setXY(i, 0.5 + x / 48, 0.5 - z / 48);
+      let bank = abs(x + 6) - 2;
+      a.setY(
+        i,
+        -0.2 * max(0, 1 - bank * 2) +
+          max(0, hypot(x, z) - 16) * (0.106 + 0.09 * sin(x * 0.65 + z * 0.23)),
       );
-      o.castShadow = false;
+    }
+    g.computeVertexNormals();
+    let o = put(S, new T.Mesh(g, field), 0, 0, 0);
+    o.receiveShadow = true;
+  }
+  const clockU = { value: 0 };
+  const brook = new T.ShaderMaterial({
+    uniforms: { time: clockU },
+    vertexShader: `varying vec3 v;void main(){v=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}`,
+    fragmentShader: `varying vec3 v;uniform float time;void main(){float s=sin(v.x*4.+sin(v.z*16.+time))+sin(v.z*27.-time*1.7+sin(v.x*7.));float f=smoothstep(1.35,2.,abs(v.x+6.)+.1*s);vec3 col=mix(vec3(.09,.38,.49),vec3(.13,.59,.55),f);col+=.04*s+.37*smoothstep(1.73,2.,s);gl_FragColor=vec4(col,1.);
+#include <colorspace_fragment>
+}`,
+  });
+  let water = put(
+    S,
+    new T.Mesh(new T.PlaneGeometry(4.6, 48), brook),
+    -6,
+    -0.145,
+    0,
+  );
+  water.rotation.x = -PI / 2;
+  let blade = [],
+    colors = [];
+  for (let i = 0; i < 14500; i++) {
+    let x = rand() * 36 - 18,
+      z = rand() * 35 - 18,
+      d = road(x, z),
+      bank = abs(x + 6);
+    if (
+      d < -0.05 ||
+      bank < 2.18 ||
+      (x > 2.6 && x < 9 && z > -0.1 && z < 3.7) ||
+      (d > 0.6 && bank > 3 && sin(x * 2 + z) + sin(z * 3) < 0.55)
+    )
+      continue;
+    let size = 0.075 + rand() * 0.14;
+    for (let j = 0; j < 6; j++) {
+      let u = x + rand() * 0.4,
+        w = z + rand() * 0.4,
+        h = size * (0.48 + rand()),
+        b = 0.012 + rand() * 0.013,
+        dx = rand() * 0.23 - 0.1;
+      blade.push(u - b, -0.01, w, u + b, 0, w + 0.02, u + dx, h, w + 0.03);
+      colors.push(
+        0.125,
+        0.19,
+        0.032,
+        0.21,
+        0.31,
+        0.055,
+        0.34 + rand() * 0.21,
+        0.49 + rand() * 0.14,
+        0.114,
+      );
     }
   }
-  for (let i = 0; i < 320; i++) {
-    let x = rand() * 34 - 17,
-      z = rand() * 34 - 17;
-    if (abs(x + 6) < 2 || abs(x) < 2 || (z < 7 && z > -11 && x > -16 && x < 10))
-      continue;
-    for (let j = -1; j <= 1; j++)
-      shape(
-        world,
-        cone,
-        0x829436,
-        x + j * 0.095,
-        0.126,
-        z,
-        0.061,
-        0.2 + rand() * 0.26,
-        0.05,
-      ).rotation.z = -j * 0.42;
-    if (i % 4 == 0) E(world, i % 8 ? milk : 0xffb632, x, 0.3, z, 0.078);
+  const grassGeo = new T.BufferGeometry();
+  grassGeo.setAttribute("position", new T.Float32BufferAttribute(blade, 3));
+  grassGeo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  const grassMat = new T.MeshBasicMaterial({
+    vertexColors: true,
+    side: T.DoubleSide,
+  });
+  grassMat.onBeforeCompile = (shader) => {
+    shader.uniforms.time = clockU;
+    shader.vertexShader =
+      "uniform float time;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "vec3 transformed=position; transformed.x+=position.y*.25*sin(time*1.7+position.x*1.3+position.z);",
+      );
+  };
+  let meadow = new T.Mesh(grassGeo, grassMat);
+  meadow.receiveShadow = true;
+  S.add(meadow);
+  for (let i = 0; i < 135; i++) {
+    let z = rand() * 35 - 17;
+    if (abs(z - 1) < 1.6) continue;
+    let x = (i % 2 ? -4 : -8) + rand() * 0.33 - 0.18,
+      r = 0.09 + rand() * 0.44;
+    E(world, i % 2 ? 0x888370 : 0x9c9685, x, -0.12, z, r, 0.71 * r, r * 0.83);
   }
+
   for (let i = 0; i < 4; i++) {
     let x = -2.7 + i * 0.3;
-    L(world, milk, x, 0.17, 6.7 + sin(i) * 0.3, 0.08, 0.34);
-    E(world, red, x, 0.34, 6.7 + sin(i) * 0.3, 0.2, 0.14, 0.2);
+    L(mushrooms, milk, x, 0.17, 6.7 + sin(i) * 0.3, 0.08, 0.34);
+    E(mushrooms, red, x, 0.34, 6.7 + sin(i) * 0.3, 0.2, 0.14, 0.2);
   }
   const bunny = group(S, 0, 0, 8),
     body = group(bunny),
@@ -654,9 +872,9 @@
   for (let i of [-1, 1]) {
     let ear = group(head, i * 0.18, 0.39, 0);
     ear.rotation.z = -i * 0.19;
-    E(ear, milk, 0, 0.31, 0, 0.127, 0.392, 0.104);
+    E(ear, milk, 0, 0.31, 0, 0.144, 0.392, 0.104);
     E(ear, 0xf3ae85, 0, 0.34, -0.046, 0.09, 0.29, 0.068);
-    E(ear, red, 0, 0.605, 0, 0.092, 0.105, 0.077);
+    E(ear, red, 0, 0.605, 0, 0.099, 0.105, 0.077);
     E(head, milk, i * 0.255, 0.018, -0.095, 0.236, 0.149, 0.28);
     E(head, 0xffffff, i * 0.17, 0.14, -0.36, 0.118, 0.147, 0.068);
     E(head, 0x311f17, i * 0.151, 0.13, -0.416, 0.066, 0.108, 0.038);
@@ -673,8 +891,20 @@
     B(body, wood, i * 0.214, 0.81, 0, 0.088, 0.33, 0.54);
   }
   E(head, red, 0, 0.059, -0.438, 0.065, 0.056, 0.049);
-  B(body, 0x994522, 0, 0.702, 0.339, 0.543, 0.51, 0.207);
-  B(body, 0xbb5727, 0, 0.792, 0.452, 0.57, 0.293, 0.066);
+  function soft(k, x, y, z, w, h, d) {
+    const g = new T.BoxGeometry(1, 1, 1, 10, 10, 10),
+      a = g.attributes.position;
+    for (let i = 0; i < a.count; i++) {
+      let v = new T.Vector3().fromBufferAttribute(a, i),
+        q = v.clone().clampScalar(-0.32, 0.32);
+      v.sub(q).normalize().multiplyScalar(0.18).add(q);
+      a.setXYZ(i, v.x, v.y, v.z);
+    }
+    g.computeVertexNormals();
+    shape(body, g, k, x, y, z, w, h, d);
+  }
+  soft(0x994522, 0, 0.702, 0.339, 0.543, 0.51, 0.207);
+  soft(0xbb5727, 0, 0.792, 0.452, 0.57, 0.293, 0.066);
   for (let i of [-1, 1]) {
     B(body, dark, i * 0.188, 0.636, 0.481, 0.044, 0.165, 0.024);
     B(body, 0xf7c764, i * 0.188, 0.64, 0.504, 0.066, 0.047, 0.023);
@@ -693,6 +923,30 @@
   E(body, 0xffaf23, 0, 0.822, 0.51, 0.045);
   E(body, milk, 0, 0.36, 0.356, 0.131);
   E(body, red, 0, 0.412, 0.387, 0.111, 0.086, 0.1);
+  for (let j of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      let tuft = shape(
+        head,
+        cone,
+        milk,
+        j * (0.448 - i * 0.023),
+        0.033 - i * 0.055,
+        0.026,
+        0.069,
+        0.151,
+        0.069,
+      );
+      tuft.rotation.z = -j * (1.41 + i * 0.27);
+    }
+    for (let i = 0; i < 4; i++)
+      E(body, milk, j * 0.035 * i, 0.37 + sin(i) * 0.066, 0.418, 0.059);
+    B(body, 0x68351c, j * 0.268, 0.69, 0.354, 0.069, 0.27, 0.167);
+  }
+  for (let i = 0; i < 3; i++)
+    E(head, milk, -0.11 + 0.084 * i, 0.507, 0, 0.054, 0.106, 0.061).rotation.z =
+      -0.63;
+  B(body, 0xc06432, 0, 0.539, 0.472, 0.36, 0.155, 0.065);
+  E(body, 0xfeb953, 0, 0.543, 0.51, 0.026);
   const ink = new T.MeshBasicMaterial({ color: 0x492e22, side: T.BackSide });
   let edges = [];
   bunny.traverse((o) => {
@@ -703,6 +957,44 @@
     edge.scale.set(...o.scale.toArray().map((n) => 1 + 0.009 / n));
     o.add(edge);
   }
+  for (let j of [-1, 1]) {
+    E(
+      head,
+      0x5e2c21,
+      j * 0.038,
+      -0.012,
+      -0.42,
+      0.047,
+      0.011,
+      0.013,
+    ).rotation.z = j * 0.22;
+    E(head, wood, j * 0.182, 0.311, -0.323, 0.052, 0.013, 0.021).rotation.z =
+      -j * 0.17;
+    E(body, 0xf8b838, j * 0.215, 0.738, -0.286, 0.036);
+  }
+  const footprint = document.createElement("canvas");
+  footprint.width = footprint.height = 128;
+  let fc = footprint.getContext("2d"),
+    vignette = fc.createRadialGradient(64, 64, 0, 64, 64, 64);
+  vignette.addColorStop(0, "#34231edd");
+  vignette.addColorStop(1, "#34231e00");
+  fc.fillStyle = vignette;
+  fc.fillRect(0, 0, 128, 128);
+  let contact = put(
+    bunny,
+    new T.Mesh(
+      new T.PlaneGeometry(1.45, 0.93),
+      new T.MeshBasicMaterial({
+        transparent: true,
+        map: new T.CanvasTexture(footprint),
+        depthWrite: false,
+      }),
+    ),
+    0,
+    0.024,
+    0,
+  );
+  contact.rotation.x = -PI / 2;
   const crops = [
     ["胡萝卜", "Carrot", "🥕", 4, 10, 0xe97620],
     ["番茄", "Tomato", "🍅", 6, 15, red],
@@ -853,12 +1145,23 @@
       p.clear();
       let d = D.plots[i];
       B(p, d?.wet ? 0x593c2c : 0x9c623d, 0, 0.065, 0, 1.42, 0.12, 1.4);
+      for (let r of [-1, 1])
+        E(
+          p,
+          d?.wet ? 0x684330 : 0xae7047,
+          r * 0.31,
+          0.105,
+          0,
+          0.255,
+          0.064,
+          0.674,
+        );
       if (!d) return;
       let k = d.k,
         col = crops[k][5];
       for (let x of [-0.31, 0.31])
         for (let z of [-0.31, 0.31]) {
-          let a = group(p, x, 0.13, z);
+          let a = group(p, x, 0.165, z);
           if (d.age === 0) {
             E(a, 0xd89b53, 0, 0, 0, 0.067);
             continue;
@@ -899,6 +1202,205 @@
         }
     });
   }
+  function dress(x, z, shop) {
+    let p = group(world, x, 0, z);
+    for (let side of [-1, 1]) {
+      for (let j = 0; j < 11; j++) {
+        let a = j * 0.288 + 0.116;
+        for (let k = -5; k <= 5; k++) {
+          let tile = B(
+            p,
+            [0xa64426, 0xc4542c, 0xb24920, 0xb95c38][(rand() * 4) | 0],
+            side * a,
+            5.18 - a * 0.675,
+            k * 0.435,
+            0.404,
+            0.127,
+            0.441,
+          );
+          tile.rotation.z = -side * 0.558;
+        }
+      }
+      B(p, dark, side * 1.59, 3.96, 2.395, 4.02, 0.17, 0.14).rotation.z =
+        -side * 0.594;
+      B(p, wood, side * 1.59, 3.84, 2.33, 3.94, 0.12, 0.14).rotation.z =
+        -side * 0.594;
+      for (let k = -3; k <= 3; k++)
+        B(p, 0x694635, side * 2.9, 2.85, k * 0.6, 0.59, 0.16, 0.15).rotation.z =
+          -side * 0.5;
+      for (let i = 0; i < 10; i++)
+        B(
+          p,
+          i % 2 ? 0x94836a : 0xb09c7c,
+          side * 2.81,
+          0.179,
+          i * 0.391 - 1.76,
+          0.17,
+          0.34,
+          0.37,
+        );
+      for (let j = 0; j < 6; j++)
+        B(p, wood, side * (2.58 - j * 0.41), 0.176, 2, 0.397, 0.32, 0.2);
+    }
+    B(p, 0xa34225, 0, 5.08, 0, 0.25, 0.21, 4.98);
+    B(p, wood, 0, 2.96, 2, 5.65, 0.135, 0.135);
+    for (let j = 0; j < 3; j++) {
+      let m = E(
+        p,
+        [dark, 0xf3ab41, 0xffdb75][j],
+        0,
+        3.6,
+        2.01 + j * 0.04,
+        0.416 - j * 0.067,
+        0.416 - j * 0.067,
+        0.05,
+      );
+    }
+    B(p, wood, 0, 3.6, 2.154, 0.06, 0.67, 0.04);
+    B(p, wood, 0, 3.6, 2.154, 0.67, 0.063, 0.04);
+    if (!shop) {
+      for (let j = -5; j <= 5; j++) {
+        let a = j * 0.28;
+        B(
+          p,
+          0xc89b6a,
+          -0.84 + sin(a) * 0.827,
+          1.85 + cos(a) * 0.824,
+          2.05,
+          0.211,
+          0.231,
+          0.219,
+        ).rotation.z = -a;
+      }
+      for (let j of [-1, 1]) {
+        B(p, 0xcc9b64, -0.84 + j * 0.801, 0.95, 2.05, 0.196, 1.87, 0.194);
+        for (let v of [0.54, 1.68])
+          B(p, dark, -1.34, v, 2.1, 0.36, 0.061, 0.06);
+        let xx = 1.19 + j * 0.94;
+        B(p, 0x9e5231, xx, 1.58, 2.065, 0.488, 1.36, 0.133);
+        for (let y of [1.09, 2.03]) B(p, wood, xx, y, 2.135, 0.5, 0.097, 0.05);
+      }
+      for (let i = 0; i < 6; i++)
+        B(p, 0xa76540, -1.39 + i * 0.219, 1.13, 2.085, 0.207, 1.88, 0.026);
+      B(p, wood, 1.19, 0.797, 2.255, 1.6, 0.25, 0.36);
+      for (let j = 0; j < 16; j++) {
+        let x = 0.49 + j * 0.093;
+        E(p, green, x, 0.99, 2.26, 0.127, 0.167, 0.132);
+        E(p, j % 3 ? milk : 0xe16d62, x, 1 + rand() * 0.18, 2.34, 0.071);
+      }
+      for (let i = 0; i < 28; i++) {
+        let x = -2.6 + rand() * 0.6 + max(0, i - 15) * 0.165,
+          y = 1 + i * 0.082 + rand() * 0.24;
+        E(p, i % 2 ? green : 0x789237, x, y, 2.16, 0.223, 0.19, 0.13);
+      }
+      for (let x of [-2.1, 0.245]) {
+        L(p, 0xc1693b, x, 0.27, 2.54, 0.246, 0.54);
+        L(p, 0x965230, x, 0.47, 2.54, 0.29, 0.113);
+        crown(x + 5, 0.73, -5.46, 0.92);
+      }
+    }
+  }
+  dress(5, -8, false);
+  dress(-12, -7, true);
+  mats[0xffb53b].emissive.set(0xff840e);
+  function fence(x, z, N) {
+    for (let i = 0; i <= N; i++) {
+      let xx = x + 1.4 * i;
+      B(world, wood, xx, 0.46, z, 0.14, 0.92, 0.145).rotation.z =
+        sin(i) * 0.049;
+      if (i < N)
+        for (let y of [0.32, 0.69])
+          B(world, 0xb07a49, xx + 0.7, y, z, 1.44, 0.114, 0.1);
+    }
+  }
+  fence(9.7, -4, 5);
+  fence(-3.6, -6, 3);
+  fence(-16, 3, 4);
+  for (let x of [2.81, 8.73]) {
+    B(world, wood, x, 0.145, 1.85, 0.09, 0.28, 3.27);
+    for (let z of [0.24, 1.85, 3.46])
+      B(world, 0xa87745, x, 0.22, z, 0.146, 0.44, 0.146);
+  }
+  for (let i = 0; i < 30; i++) {
+    let x = 3 + rand() * 5.6;
+    B(world, 0xa7754b, x, 0.11, 3.471, 0.201, 0.19, 0.056);
+  }
+  for (let [x, z, r] of [
+    [-3.2, 8.8, 2.8],
+    [-3.2, 5.6, 1.2],
+    [10, -5, 2.6],
+    [8.8, -6.3, 2.8],
+    [-2, -6.6, 3],
+    [-10, 4, 3],
+    [13, 6, 5],
+    [1, -11, 4],
+    [-14, -3, 1.6],
+    [10, 3.3, 2],
+  ])
+    crown(x, r * 0.18, z, r);
+  let floret = new T.SphereGeometry(1, 6, 4);
+  for (let [x, z, N] of [
+    [2.45, 7.4, 17],
+    [3.4, 8.3, 22],
+    [-2.15, 6, 12],
+    [-3, 3.8, 15],
+    [-2, -5, 18],
+    [-9, -1, 13],
+    [10, -3, 25],
+    [10, 3, 20],
+    [-10, 4, 14],
+  ]) {
+    for (let i = 0; i < N; i++) {
+      let u = x + rand() * 1.85 - 0.8,
+        v = z + rand() * 1.52 - 0.75,
+        h = rand() * 0.45 + 0.22;
+      if (road(u, v) < 0 || abs(u + 6) < 2.2) continue;
+      let k = [0xfff6df, 0xf69278, 0xffbc28][i % 3];
+      L(world, green, u, h / 2, v, 0.012, h);
+      for (let j = -1; j < 2; j += 2)
+        shape(
+          world,
+          floret,
+          green,
+          u + j * 0.06,
+          h * 0.51,
+          v,
+          0.09,
+          0.037,
+          0.045,
+        ).rotation.z = 0.47 * j;
+      for (let j = 0; j < 5; j++) {
+        let a = j * 1.257;
+        shape(
+          world,
+          floret,
+          k,
+          u + 0.06 * sin(a),
+          h + 0.054 * cos(a),
+          v - 0.023 * cos(a),
+          0.046,
+          0.046,
+          0.035,
+        );
+      }
+      E(world, 0xe99621, u, h, v + 0.024, 0.036);
+    }
+  }
+  for (let j = 0; j < 4; j++)
+    for (let i = 0; i < 6; i++) {
+      let a = i * 2.4;
+      E(
+        mushrooms,
+        milk,
+        -2.7 + j * 0.3 + 0.137 * sin(a),
+        0.446,
+        6.7 + sin(j) * 0.3 + 0.137 * cos(a),
+        0.021,
+        0.016,
+        0.021,
+      );
+    }
+
   grow();
   world.updateMatrixWorld();
   let batches = new Map();
@@ -925,8 +1427,8 @@
   S.add(ring);
   let keys = {},
     yaw = 0,
-    pitch = 0.215,
-    zoom = 5.85,
+    pitch = 0.157,
+    zoom = 6.75,
     mode = "",
     sel = 0,
     near = null,
@@ -942,6 +1444,7 @@
   }
   function update() {
     document.documentElement.lang = tr("zh-CN", "en");
+    mushrooms.visible = !D.picked;
     coverLang.textContent = tr("EN", "中文");
     gameTitle.textContent = tr("苔溪小屋", "Mossbrook");
     begin.textContent = tr("回到田园 →", "Enter meadow →");
@@ -1083,9 +1586,10 @@
       67: 8,
       120: 9,
     }[j];
-    if(j<5||j===6)n=j===6?5:j; if (n === undefined) return "";
+    if (j < 5 || j === 6) n = j === 6 ? 5 : j;
+    if (n === undefined) return "";
     let x = [665, 829, 995, 1156, 1320, 1482][n % 6],
-      y = j<60?287:n < 6 ? 435 : 579;
+      y = j < 60 ? 287 : n < 6 ? 435 : 579;
     return (
       '<i class="sprite" style="background-position:' +
       (x - 50) / 15.72 +
@@ -1404,6 +1908,99 @@
       !walls.some(([a, b, w, h]) => abs(x - a) < w && abs(z - b) < h)
     );
   }
+  function finish(keys, vertical) {
+    let cv = document.createElement("canvas");
+    cv.width = cv.height = 256;
+    let g = cv.getContext("2d");
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 1250; i++) {
+      g.fillStyle = i % 3 ? "#77402819" : "#643c2523";
+      let x = rand() * 256,
+        y = rand() * 256;
+      g.beginPath();
+      g.ellipse(
+        x,
+        y,
+        0.45 + rand() * 2,
+        rand() * 26 + 0.4,
+        vertical ? 0.037 * sin(x * 0.09) : 1.6,
+        0,
+        7,
+      );
+      g.fill();
+    }
+    let tx = new T.CanvasTexture(cv);
+    tx.colorSpace = T.SRGBColorSpace;
+    for (let k of keys) if (mats[k]) mats[k].map = tx;
+  }
+  finish([dark, wood, 0xa76540, 0x9e5231, 0x875135, 0xb07a49], true);
+  finish(
+    [
+      0xffdfa4, 0xa64426, 0xc4542c, 0xb24920, 0xb95c38, 0x994522, 0xbb5727,
+      0xb17139,
+    ],
+    false,
+  );
+  const motes = new T.BufferGeometry(),
+    pts = [];
+  for (let i = 0; i < 140; i++)
+    pts.push(rand() * 28 - 14, rand() * 3, rand() * 28 - 14);
+  motes.setAttribute("position", new T.Float32BufferAttribute(pts, 3));
+  const fireflies = new T.Points(
+    motes,
+    new T.PointsMaterial({
+      color: 0xfff1b0,
+      size: 0.035,
+      transparent: true,
+      opacity: 0.67,
+    }),
+  );
+  S.add(fireflies);
+  const plume = [];
+  for (let i = 0; i < 7; i++) {
+    let o = new T.Mesh(
+      ball,
+      new T.MeshBasicMaterial({
+        color: 0xfff4da,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    S.add(o);
+    plume.push(o);
+  }
+  const fill = new T.DirectionalLight(0xfff5e5, 0.76);
+  fill.position.set(3, 4, 7);
+  S.add(fill);
+  const butterflies = [];
+  for (let i = 0; i < 7; i++) {
+    let o = group(S);
+    for (let j of [-1, 1]) {
+      let wing = group(o);
+      E(wing, i % 2 ? 0xffb121 : milk, 0.065 * j, 0, 0, 0.065, 0.009, 0.058);
+    }
+    butterflies.push(o);
+  }
+  function atmosphere(t) {
+    fireflies.position.set(0.56 * sin(t), 0.19 * sin(2 * t), 0.5 * cos(t));
+    plume.forEach((o, i) => {
+      let f = (i / 7 + t * 0.18) % 1;
+      o.position.set(6.59 + f * f * 2, 5.55 + f * 2.4, -8.5);
+      o.scale.setScalar(0.137 + f * 0.41);
+      o.material.opacity = 0.41 * (1 - f);
+    });
+    butterflies.forEach((o, i) => {
+      o.position.set(
+        3 + i * 0.97 + sin(t + i),
+        0.8 + 0.34 * sin(t * 2 + i),
+        2 + cos(t * 0.9 + i),
+      );
+      o.children[0].rotation.z = -0.68 * sin(t * 18 + i);
+      o.children[1].rotation.z = 0.68 * sin(t * 18 + i);
+    });
+  }
+
   let last = 0;
   const rainPositions = new Float32Array(480 * 3);
   for (let i = 0; i < rainPositions.length; i++)
@@ -1436,18 +2033,25 @@
     }
     let cold = season() === 3,
       light = min(1, max(0, 1.6 - D.clock / 1050));
-    mats[0xa9bb56].color.set(
-      [0xa9bb56, 0x8caf49, 0xd5a655, 0xe0e6db][season()],
-    );
-    mats[0x8fa335].color.set(
-      [0x8fa335, 0x609249, 0xcd6729, 0xcbd4c7][season()],
-    );
+    sky.position.copy(C.position);
+    sky.position.y += 13;
+    clockU.value = t * 0.001;
+    sky.material.color
+      .set(wetDay() ? 0x9fafc1 : 0xffffff)
+      .multiplyScalar(0.18 + 0.82 * light);
+    field.color.set([0xffffff, 0xd4ffa8, 0xffca83, 0xffffff][season()]);
+    field.emissive.set(cold ? 0x909ba2 : 0x000000);
+    grassMat.visible = !cold;
+    leafMat.color
+      .set([0xffffff, 0xdfffbe, 0xff9a57, 0xeafaff][season()])
+      .multiplyScalar(0.35 + 0.65 * light);
     sun.intensity = (wetDay() ? 1 : 2.05) * light;
-    S.children[0].intensity = 1.05 + 0.79 * light;
+    S.children[0].intensity = 0.62 + 0.84 * light;
     S.background
       .set(wetDay() ? 0x99aab9 : 0x87b6cb)
       .multiplyScalar(0.25 + 0.75 * light);
-    S.fog.color.copy(S.background);
+    S.fog.color.set(0xf8edbf).multiplyScalar(0.26 + 0.74 * light);
+    fill.intensity = 0.24 + 0.52 * light;
     rain.visible = wetDay();
     if (rain.visible) {
       rain.position.copy(p);
@@ -1457,12 +2061,13 @@
       }
       rainGeo.attributes.position.needsUpdate = true;
     }
-    mats[0x589da7].color
-      .set(0x589da7)
-      .multiplyScalar(1 + 0.06 * sin(t * 0.002));
   }
   function frame(t) {
-    let dt = min(0.06, (t - last) / 1000);
+    if (!cover.hidden) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    let dt = min(0.06, max(0, (t - last) / 1000));
     last = t;
     let p = bunny.position,
       u =
@@ -1481,34 +2086,45 @@
         z = p.z - s * cos(a);
       if (free(x, p.z)) p.x = x;
       if (free(p.x, z)) p.z = z;
-      bunny.rotation.y = a;
+      bunny.rotation.y +=
+        Math.atan2(sin(a - bunny.rotation.y), cos(a - bunny.rotation.y)) *
+        (1 - Math.exp(-18 * dt));
       step += s * 3.2;
     } else step = 0;
     p.y =
       abs(p.x + 6) < 2.55 && abs(p.z - 1) < 1.18
         ? 0.07 + 0.32 * cos(((p.x + 6) * PI) / 5.1)
         : 0;
+    if (p.x > 2.78 && p.x < 8.78 && p.z > 0.2 && p.z < 3.5) p.y = 0.136;
     bend = max(0, bend - dt * 1.9);
     watering = max(0, watering - dt * 1.9);
     can.visible = watering > 0;
+    body.rotation.z = 0.036 * sin(step);
     body.rotation.x = -sin(bend * PI) * 0.67;
     body.position.y = 0.052 * abs(sin(step)) + 0.009 * sin(t * 0.003);
-    head.rotation.y = 0.16 * sin(t * 0.001);
+    head.rotation.y = 0.52 * sin(t * 0.001);
     for (let [leg, arm, ear, i] of limbs) {
       leg.rotation.x = i * 0.72 * sin(step);
       arm.rotation.x = -leg.rotation.x * 0.8 + sin(bend * PI);
       ear.rotation.x = 0.08 * sin(t * 0.004) + 0.15 * sin(step);
     }
+    if (step === 0) body.rotation.y = 0.23 * sin(t * 0.001);
+    else body.rotation.y *= 0.87;
     let target = p.clone();
-    target.y += 1.56;
+    target.y += 1.46;
     let r = zoom;
+    let shopView = max(0, 1 - hypot(p.x + 12, p.z + 3.8) / 4);
+    const viewYaw = yaw - 0.8 * shopView;
+    target.x -= 0.22 * shopView;
+    target.y += 0.53 * shopView;
+
     for (let q = 0.6; q < zoom; q += 0.18) {
       if (
         walls.some(
           ([a, b, w, h]) =>
             w > 2 &&
-            abs(p.x + q * sin(yaw) * cos(pitch) - a) < w - 0.22 &&
-            abs(p.z + q * cos(yaw) * cos(pitch) - b) < h - 0.22,
+            abs(p.x + q * sin(viewYaw) * cos(pitch) - a) < w - 0.22 &&
+            abs(p.z + q * cos(viewYaw) * cos(pitch) - b) < h - 0.22,
         )
       ) {
         r = max(0.65, q - 0.12);
@@ -1516,9 +2132,9 @@
       }
     }
     C.position.set(
-      p.x + r * sin(yaw) * cos(pitch),
-      target.y + r * sin(pitch),
-      p.z + r * cos(yaw) * cos(pitch),
+      p.x + r * sin(viewYaw) * cos(pitch),
+      target.y + r * sin(pitch) + shopView * 0.9,
+      p.z + r * cos(viewYaw) * cos(pitch),
     );
     C.lookAt(target);
     if (!mode) {
@@ -1540,6 +2156,7 @@
       if (near !== null) use.textContent = "E · " + label(near);
     }
     weather(dt, t, p);
+    atmosphere(t * 0.001);
     R.render(S, C);
     requestAnimationFrame(frame);
   }
