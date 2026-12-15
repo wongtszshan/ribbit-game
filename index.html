@@ -697,55 +697,245 @@
     }
   }
 
-  function oak(x, z, s) {
-    let p = group(world, x, 0, z);
-    p.scale.setScalar(s);
-    shape(
+  // Reuse a handful of folded, solid leaf meshes instead of scaled tree crowns.
+  const shrubMat = new T.MeshLambertMaterial({
+    vertexColors: true,
+    side: T.DoubleSide,
+  });
+  const shrubForms = new Map();
+  function shrubForm(kind) {
+    if (shrubForms.has(kind)) return shrubForms.get(kind);
+    const xyz = [],
+      rgb = [],
+      indices = [],
+      vec = T.Vector3;
+    const tint =
+      kind === 1
+        ? [0x517449, 0x789a52, 0xaab95e]
+        : [0x476a3e, 0x789138, 0xb5be51];
+    function vertex(v, color, k) {
+      xyz.push(v.x, v.y, v.z);
+      const c = new T.Color(color).multiplyScalar(k);
+      rgb.push(c.r, c.g, c.b);
+    }
+    function blade(start, angle, length, rise, width, color, bow) {
+      const i = xyz.length / 3,
+        axis = new vec(sin(angle), 0, cos(angle)),
+        side = new vec(cos(angle), 0, -sin(angle));
+      const end = start.clone().addScaledVector(axis, length);
+      end.y += rise;
+      const mid = start.clone().lerp(end, 0.49);
+      mid.y += bow;
+      vertex(start, color, 0.58);
+      vertex(mid.clone().addScaledVector(side, width), color, 1);
+      vertex(end, color, 1.17);
+      vertex(mid.clone().addScaledVector(side, -width), color, 0.89);
+      vertex(mid.clone().add(new vec(0, width * 0.37, 0)), color, 1.08);
+      vertex(mid.clone().add(new vec(0, -width * 0.27, 0)), color, 0.67);
+      for (let j = 0; j < 4; j++) {
+        const a = i + j,
+          b = i + ((j + 1) % 4);
+        indices.push(a, b, i + 4, b, a, i + 5);
+      }
+    }
+    const count = kind === 1 ? 13 : 16;
+    for (let j = 0; j < count; j++) {
+      const a = j * 2.39996,
+        k = Math.sqrt((j + 0.3) / count),
+        wide = kind === 1;
+      const h = (0.94 - 0.61 * k * k) * (0.92 + 0.1 * sin(j * 9)),
+        d = k * (wide ? 0.67 : 0.59);
+      const base = new vec(0.11 * sin(a), 0, 0.11 * cos(a));
+      const end = new vec(d * sin(a), h, d * cos(a));
+      // Three-sided taper with a shared tip.
+      const n = xyz.length / 3;
+      for (let m = 0; m < 3; m++)
+        vertex(
+          base
+            .clone()
+            .add(new vec(0.023 * sin(2.094 * m), 0, 0.023 * cos(2.094 * m))),
+          0x705535,
+          0.75,
+        );
+      vertex(end, 0x978440, 1);
+      indices.push(n, n + 1, n + 3, n + 1, n + 2, n + 3, n + 2, n, n + 3);
+      for (let l = 0; l < 7; l++) {
+        const t = 0.19 + 0.13 * l,
+          point = base.clone().lerp(end, t),
+          angle = a + (l % 2 ? 1 : -1) * (l === 6 ? 0.12 : 1.06);
+        const length = (0.37 - 0.017 * l) * (wide ? 1.22 : 1);
+        blade(
+          point,
+          angle,
+          length,
+          0.11 + 0.085 * sin(j + l * 0.76),
+          length * (wide ? 0.235 : 0.434),
+          tint[l < 3 ? 0 : l < 6 ? 1 : 2],
+          0.067,
+        );
+      }
+      if (kind === 2 && j % 3 === 0) {
+        for (let b = 0; b < 5; b++)
+          blade(end, b * 1.257, 0.117, 0.064, 0.056, 0xfff1ce, 0.012);
+        blade(end, a, 0.018, 0.085, 0.045, 0xffaf21, 0.018);
+      }
+      if (kind === 3 && j % 3 === 1) {
+        for (let b = 0; b < 3; b++)
+          blade(end, a + b * 2.094, 0.105, 0.044, 0.065, 0xe35330, 0.042);
+      }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(xyz, 3));
+    g.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    shrubForms.set(kind, g);
+    return g;
+  }
+  function shrub(x, z, size, kind = 0, y = 0) {
+    if (!y) {
+      const path = hypot(x, z) > 15 ? trail(x, z) : road(x, z);
+      if (
+        path < size * 0.93 ||
+        abs(x + 6) < 2.55 + size ||
+        (x > 2.45 && x < 9.15 && z > -0.3 && z < 3.9)
+      )
+        return;
+    }
+    const o = put(world, new T.Mesh(shrubForm(kind), shrubMat), x, y, z);
+    o.rotation.y = x * 1.7 + z;
+    o.scale.set(size, size * (kind === 1 ? 0.8 : 1), size * 0.89);
+    o.castShadow = o.receiveShadow = true;
+  }
+  function thicket(x, z, s, kind) {
+    shrub(x, z, s, kind);
+    const a = x * 2.73 + z;
+    shrub(x + cos(a) * s, z + sin(a) * s, s * 0.65, 1);
+    if (s > 0.87) shrub(x - 0.87 * s * sin(a), z + 0.87 * s * cos(a), s * 0.54);
+  }
+  const treeStem = new T.CylinderGeometry(0.42, 1, 1, 10);
+  function oak(x, z, s, fruit = false) {
+    const birch = !fruit && sin(x * 1.71 + z * 3.17) > 0.36;
+    const bark = birch ? 0xc7b99a : dark;
+    const height = fruit ? 4.5 * s : 3.05 + 3.14 * s + (birch ? 0.83 : 0);
+    const radius = s * (birch ? 0.28 : 0.456);
+    const p = group(world, x, 0, z);
+    const turn = sin(x + z) * 0.043;
+    const trunk = shape(
       p,
-      new T.CylinderGeometry(0.19, 0.45, 4.5, 9),
-      dark,
+      treeStem,
+      bark,
       0,
-      2.14,
+      height * 0.48,
       0,
-      1,
-      1,
-      1,
-    ).rotation.z = 0.083;
-    for (let i = 0; i < 5; i++) {
-      let a = i * 2.4,
-        q = group(p);
+      radius,
+      height,
+      radius,
+    );
+    trunk.rotation.z = turn;
+    if (birch) {
+      for (let j = 0; j < 8; j++) {
+        const h = height * (0.1 + j * 0.094),
+          a = j * 2.4;
+        E(
+          p,
+          0x756650,
+          (height * 0.48 - h) * turn +
+            sin(a) * radius * (1 - (0.58 * h) / height),
+          h,
+          cos(a) * radius * (1 - (0.58 * h) / height),
+          radius * 0.54,
+          0.037,
+          radius * 0.32,
+        ).rotation.y = a;
+      }
+    }
+    const span = fruit ? 1.29 : (birch ? 1.05 : 1.66) * s;
+    const lobes = birch ? 4 : 5;
+    for (let i = 0; i < lobes; i++) {
+      const a = fruit ? (i * 2 * PI) / lobes : i * 2.4 + turn * 17;
+      const q = group(p);
       q.rotation.y = a;
-      E(q, dark, 0.33, 0.16, 0, 0.63, 0.16, 0.16).rotation.z = -0.32;
-      L(q, dark, 0.55, 3.26, 0, 0.15, 2.8).rotation.z = -0.69;
+      E(
+        q,
+        bark,
+        0.34 * s,
+        0.13 * s,
+        0,
+        0.57 * s,
+        0.155 * s,
+        0.155 * s,
+      ).rotation.z = -0.31;
+      const cy =
+        height + (fruit ? 0 : sin(i * 4) * 0.46 * s + (birch ? i * 0.32 : 0));
+      const base = height * 0.57,
+        length = hypot(span, cy - base);
+      L(
+        q,
+        bark,
+        span * 0.5,
+        (base + cy) * 0.5,
+        0,
+        radius * 0.33,
+        length,
+      ).rotation.z = -Math.atan2(span, cy - base);
       crown(
-        x + cos(a) * 1.7 * s,
-        (4.55 + sin(i * 4) * 0.62) * s,
-        z - sin(a) * 1.7 * s,
-        4.5 * s,
+        x + cos(a) * span,
+        cy,
+        z - sin(a) * span,
+        fruit ? 3.14 : (birch ? 3.22 : 4.08) * s,
       );
     }
     p.traverse((o) => {
       if (o.isMesh) o.userData.forest = true;
     });
-    crown(x, 5.96 * s, z, 5.6 * s);
-    walls.push([x, z, s * 0.45 + 0.25, s * 0.45 + 0.25]);
+    crown(x, height + (birch ? 1.91 : 1.27) * s, z, (birch ? 3.98 : 5.24) * s);
+    walls.push([x, z, radius + 0.25, radius + 0.25]);
   }
   oak(-4.55, 9.8, 1.15);
   oak(11, -2, 1.32);
   oak(-17, -5, 1);
   oak(13, 10, 1.05);
   oak(-11, 11, 1.14);
+  for (const [x, z, s] of [
+    [15, 12.6, 1.13],
+    [16.4, 9.3, 0.96],
+    [14, -4.2, 1.01],
+    [-13.9, 12.5, 0.92],
+    [-16.4, -9.3, 1.06],
+  ]) {
+    oak(x, z, s);
+    thicket(x - 0.96, z + 0.47, 0.93, 0);
+  }
+  thicket(12.14, 10.33, 0.84, 1);
+  thicket(13.9, 10.51, 1.08, 0);
   for (let i = 0; i < 37; i++) {
     let a = i * 2.4,
-      x = 22 * cos(a),
-      z = 22 * sin(a);
+      distance = 22 + 1.74 * cos(3.7 * i),
+      x = distance * cos(a),
+      z = distance * sin(a);
     if (z < -13 && abs(x) < 12) continue;
-    oak(x, z, 0.57 + rand() * 0.77);
+    const scale = 0.77 + rand() * 0.5;
+    if (
+      trail(x, z) > 1.1 &&
+      abs(x + 6) > 3.3 &&
+      !(x < -18 && z > 3 && z < 16)
+    ) {
+      oak(x, z, scale);
+      if (i % 3 !== 0) thicket(x + 0.73, z + 0.42, 0.78 + 0.32 * sin(i), i % 4);
+      // Pair selected woodland trees, keeping the stream and walking loops clear.
+      const u = x - 2.6 * cos(a + 0.72),
+        v = z - 2.6 * sin(a + 0.72);
+      if (i % 3 === 1 && trail(u, v) > 1.2 && abs(u + 6) > 3.6) oak(u, v, 0.81);
+    }
   }
   for (let i = 0; i < 90; i++) {
     let a = i * 2.4,
       r = 17 + rand() * 5;
-    crown(cos(a) * r, rand() * 0.65, sin(a) * r, 1 + rand() * 3.7);
+    const pick = rand(),
+      size = 0.51 + rand() * 0.68;
+    if (pick < 0.52 && sin(a * 6) > -0.62)
+      thicket(cos(a) * r, sin(a) * r, size, i % 4);
   }
   const petalGeo = new T.SphereGeometry(1, 10, 7);
   function trail(x, z) {
@@ -753,9 +943,10 @@
   }
   for (let i = 0; i < 66; i++) {
     let a = i * 2.4,
-      x = 40 * cos(a),
-      z = 40 * sin(a);
-    if (abs(x + 6) > 3) oak(x, z, 0.87 + 0.48 * sin(i * 3.4));
+      distance = 40 + 1.62 * cos(i * 3.1),
+      x = distance * cos(a),
+      z = distance * sin(a);
+    if (abs(x + 6) > 3) oak(x, z, 1.11 + 0.32 * sin(i * 3.4));
   }
   for (let j of [-28.4, 28.4]) {
     for (let i = -8; i <= 8; i++) {
@@ -866,12 +1057,13 @@
   for (let i = 0; i < 8; i++) {
     let x = -25 - 3.8 * (i % 3),
       z = 5 + Math.floor(i / 3) * 4.44;
-    oak(x, z, 0.72);
-    for (let j = 0; j < 12; j++) {
-      let a = (j * PI) / 6;
-      let X = x + 1.93 * sin(a),
-        Z = z + 1.93 * cos(a),
-        Y = 2.34 + 0.26 * sin(j * 4);
+    oak(x, z, 0.72, true);
+    for (let j = 0; j < 8; j++) {
+      const a = (j * PI) / 4 + i * 2.4 + 0.18 * sin(j * 3.7 + i),
+        reach = 1.88 + 0.19 * cos(j * 2.3 + i);
+      const X = x + reach * sin(a),
+        Z = z + reach * cos(a),
+        Y = 2.43 + 0.19 * sin(j * 4 + i * 2);
       E(apples, 0xd43d1e, X, Y, Z, 0.164, 0.167, 0.152);
       L(apples, dark, X, Y + 0.211, Z, 0.022, 0.164);
       E(apples, green, X + 0.072, Y + 0.211, Z, 0.084, 0.036, 0.056);
@@ -881,7 +1073,8 @@
     let a = i * 2.399,
       x = 34 * cos(a),
       z = 34 * sin(a);
-    if (abs(x + 6) > 3 && abs(x) > 4) crown(x, 0.58, z, 3.1);
+    if (abs(x + 6) > 3 && abs(x) > 4)
+      thicket(x, z, 0.82 + 0.21 * cos(a * 3), i % 4);
   }
   for (let x of [25, 30, 34]) for (let z of [-9, 8, 16]) oak(x, z, 0.88);
   for (let i = 0; i < 13; i++) {
@@ -907,17 +1100,7 @@
       x = cos(a) * d,
       z = sin(a) * d;
     if (abs(x + 6) < 2.6 || trail(x, z) < 0) continue;
-    for (let j = -1; j <= 1; j++)
-      E(
-        world,
-        0x7a972f,
-        x + 0.094 * j,
-        0.14,
-        z,
-        0.052,
-        0.207,
-        0.051,
-      ).rotation.z = -j * 0.49;
+    if (i % 3 === 0) shrub(x, z, 0.25 + 0.105 * sin(i * 1.89), 1);
   }
 
   function road(x, z) {
@@ -1553,7 +1736,7 @@
       for (let x of [-2.1, 0.245]) {
         L(p, 0xc1693b, x, 0.27, 2.54, 0.246, 0.54);
         L(p, 0x965230, x, 0.47, 2.54, 0.29, 0.113);
-        crown(x + 5, 0.73, -5.46, 0.92);
+        shrub(x + 5, -5.46, 0.49, 2, 0.53);
       }
     }
   }
@@ -1594,7 +1777,24 @@
     [-14, -3, 1.6],
     [10, 3.3, 2],
   ])
-    crown(x, r * 0.18, z, r);
+    thicket(
+      x,
+      z,
+      min(0.96, 0.37 + r * 0.133),
+      x === 13 ? 3 : x === 10 || x < 0 ? 2 : 0,
+    );
+  for (const [x, z, s, k] of [
+    [12.1, 7, 0.58, 1],
+    [13.9, 5.6, 0.63, 2],
+    [11.8, -1, 0.69, 1],
+    [9.98, 4.8, 0.51, 1],
+    [-3.19, 7.6, 0.47, 1],
+    [-15, 4, 0.64, 3],
+    [-23.5, 5.6, 0.56, 1],
+    [24, 9, 0.88, 2],
+    [25.8, 8.9, 0.57, 1],
+  ])
+    shrub(x, z, s, k);
   let floret = new T.SphereGeometry(1, 6, 4);
   for (let [x, z, N] of [
     [2.45, 7.4, 17],
@@ -1681,6 +1881,7 @@
       );
   }
   leafMat.onBeforeCompile = clearSight;
+  shrubMat.onBeforeCompile = clearSight;
   const treeMaterials = new Map();
   function treeMaterial(base) {
     if (!treeMaterials.has(base)) {
@@ -1696,6 +1897,7 @@
     if (o.userData.forest) o.material = treeMaterial(o.material);
     let id = o.geometry.id + "-" + o.material.id;
     if (
+      o.material === shrubMat ||
       o.geometry === foliage ||
       o.geometry === twig ||
       o.geometry === petalGeo
@@ -2648,6 +2850,7 @@
     leafMat.color
       .set([0xffffff, 0xdfffbe, 0xff9a57, 0xeafaff][season()])
       .multiplyScalar(0.35 + 0.65 * light);
+    shrubMat.color.set([0xffffff, 0xe4f6b6, 0xffbb72, 0xe1eeff][season()]);
     sun.intensity = (wetDay() ? 1 : 2.05) * light;
     S.children[0].intensity = 0.52 + 0.76 * light;
     sun.position.set(bunny.position.x - 14, 20, bunny.position.z + 9);
