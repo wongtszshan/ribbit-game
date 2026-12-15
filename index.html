@@ -388,6 +388,7 @@
 <div id="note" class="pill" hidden></div>
 <script src="three.min.js"></script>
 <script src="rabbit.js?v=2.0.1"></script>
+<script src="rabbit-materials.js?v=3.0"></script>
 <script>
   const T = THREE,
     S = new T.Scene(),
@@ -1182,7 +1183,7 @@
   }
   // The studio faces +Z. Keep the game's -Z navigation and collision origin.
   const bunny = group(S, 0, 0, 8),
-    rabbit = createRabbit();
+    rabbit = dressRabbit(createRabbit());
   rabbit.root.scale.setScalar(0.545);
   rabbit.root.rotation.y = PI;
   bunny.add(rabbit.root);
