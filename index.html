@@ -387,6 +387,7 @@
 </div>
 <div id="note" class="pill" hidden></div>
 <script src="three.min.js"></script>
+<script src="rabbit.js?v=2.0.1"></script>
 <script>
   const T = THREE,
     S = new T.Scene(),
@@ -1179,264 +1180,30 @@
     L(mushrooms, milk, x, 0.17, 6.7 + sin(i) * 0.3, 0.08, 0.34);
     E(mushrooms, red, x, 0.34, 6.7 + sin(i) * 0.3, 0.2, 0.14, 0.2);
   }
+  // The studio faces +Z. Keep the game's -Z navigation and collision origin.
   const bunny = group(S, 0, 0, 8),
-    body = group(bunny),
-    head = group(body, 0, 1.15, 0),
-    limbs = [];
-  const suit = new T.LatheGeometry(
-    [
-      [0.001, 0.205],
-      [0.2, 0.238],
-      [0.31, 0.285],
-      [0.369, 0.38],
-      [0.362, 0.467],
-      [0.297, 0.676],
-      [0.264, 0.845],
-      [0.289, 0.908],
-      [0.22, 0.97],
-      [0.01, 0.99],
-    ].map((a) => new T.Vector2(...a)),
-    48,
-  );
-  shape(body, suit, 0x929779, 0, 0, 0, 1, 1, 0.86);
-  for (let i = 0; i < 13; i++) {
-    let a = (i * 2 * PI) / 13;
-    E(
-      body,
-      0x798564,
-      0.263 * sin(a),
-      0.905,
-      0.221 * cos(a),
-      0.079,
-      0.074,
-      0.074,
-    );
-  }
-  for (let j of [-1, 1]) {
-    E(
-      body,
-      0x546448,
-      j * 0.053,
-      0.716,
-      -0.256,
-      0.059,
-      0.018,
-      0.012,
-    ).rotation.z = j * 0.57;
-    E(
-      body,
-      0x798163,
-      j * 0.207,
-      0.309,
-      -0.151,
-      0.113,
-      0.022,
-      0.018,
-    ).rotation.z = j * 0.19;
-  }
-  E(body, 0x606946, 0, 0.92, 0, 0.33, 0.087, 0.29);
-  // One continuous, pear-shaped head. Facial markings follow the curved surface.
-  const eyes = [];
-  function cheek(u, v) {
-    let h = sin(v),
-      w = cos(v) * (1 - 0.21 * h + 0.125 * Math.exp(-((h + 0.36) ** 2) / 0.1));
-    return new T.Vector3(
-      0.451 * w * sin(u),
-      0.127 + 0.406 * h,
-      -0.388 * w * cos(u),
-    );
-  }
-  function shell(fn, n, m) {
-    const g = new T.PlaneGeometry(1, 1, n, m),
-      a = g.attributes.position;
-    for (let j = 0; j <= m; j++)
-      for (let i = 0; i <= n; i++) {
-        let q = fn(i / n, j / m);
-        a.setXYZ(j * (n + 1) + i, q.x, q.y, q.z);
-      }
-    g.computeVertexNormals();
-    return g;
-  }
-  const skin = shell(
-    (x, y) => cheek((0.5 - x) * 2 * PI, (0.5 - y) * PI),
-    64,
-    36,
-  );
-  shape(head, skin, milk, 0, 0, 0, 1, 1, 1);
-  function mark(u, v, rx, ry, color, depth) {
-    let d = shell(
-      (x, y) => cheek(u + rx * (1 - 2 * x), v + ry * (1 - 2 * y)),
-      18,
-      16,
-    );
-    let mat = new T.MeshBasicMaterial({
-      map: color,
-      transparent: true,
-      depthWrite: false,
-    });
-    let o = put(head, new T.Mesh(d, mat), 0, 0, 0);
-    o.scale.setScalar(1 + depth);
-    o.userData.noInk = true;
-    return o;
-  }
-  function paint(draw) {
-    const a = document.createElement("canvas");
-    a.width = a.height = 256;
-    const b = a.getContext("2d");
-    draw(b);
-    let t = new T.CanvasTexture(a);
-    t.colorSpace = T.SRGBColorSpace;
-    return t;
-  }
-  function oval(b, x, y, w, h, k) {
-    b.fillStyle = k;
-    b.beginPath();
-    b.ellipse(x, y, w, h, 0, 0, 2 * PI);
-    b.fill();
-  }
-  const blush = paint((b) => oval(b, 128, 128, 116, 103, "#f59064"));
-  const gaze = (i) =>
-    paint((b) => {
-      oval(b, 128, 128, 117, 114, "#492b21");
-      oval(b, 128, 136, 108, 110, "#fff1ce");
-      oval(b, 128 + i * 28, 142, 59, 82, "#351f19");
-      oval(b, 112 + i * 28, 109, 9, 11, "#fff0cb");
-    });
-  const brows = paint((b) => oval(b, 128, 128, 99, 48, "#613929"));
-  const smile = paint((b) => {
-    b.lineCap = "round";
-    b.lineWidth = 15;
-    b.strokeStyle = "#512819";
-    b.beginPath();
-    b.moveTo(128, 30);
-    b.lineTo(128, 106);
-    b.quadraticCurveTo(79, 184, 26, 112);
-    b.moveTo(128, 106);
-    b.quadraticCurveTo(178, 184, 229, 112);
-    b.stroke();
+    rabbit = createRabbit();
+  rabbit.root.scale.setScalar(0.545);
+  rabbit.root.rotation.y = PI;
+  bunny.add(rabbit.root);
+  // A small warm bounce keeps painted features readable in canopy shade.
+  rabbit.root.traverse((o) => {
+    if (o.isMesh)
+      o.material.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          "outgoingLight += diffuseColor.rgb * vec3(0.22,0.20,0.18);\n#include <opaque_fragment>",
+        );
+      };
   });
-  mark(0, -0.431, 0.137, 0.134, smile, 0.017);
-  E(head, 0xdf542b, 0, 0.04, -0.44, 0.066, 0.066, 0.039);
-  for (let i of [-1, 1]) {
-    mark(0.63 * i, -0.147, 0.171, 0.156, blush, 0.005);
-    let eye = mark(0.347 * i, -0.012, 0.214, 0.246, gaze(i), 0.012);
-    mark(0.235 * i, 0.4, 0.067, 0.054, brows, 0.008);
-    eyes.push({ eye, base: eye.geometry.attributes.position.array.slice() });
-    let ear = group(head, i * 0.157, 0.39, 0);
-    ear.rotation.z = -i * 0.2;
-    let eg = new T.SphereGeometry(1, 36, 32),
-      pos = eg.attributes.position,
-      colors = [];
-    for (let k = 0; k < pos.count; k++) {
-      let h = pos.getY(k),
-        x = pos.getX(k) * (1 + 0.2 * h),
-        z = pos.getZ(k);
-      pos.setX(k, x);
-      let tone = new T.Color(h > 0.72 ? 0xdf6335 : milk);
-      if (z < 0 && h < 0.74 && h > -0.73 && x * x * 2.45 + h * h * 1.75 < 1) {
-        tone.set(0xf5ae89);
-        pos.setZ(k, z * 0.86);
-      }
-      colors.push(tone.r, tone.g, tone.b);
-    }
-    eg.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-    eg.computeVertexNormals();
-    let eo = shape(ear, eg, 0xfefefd, 0, 0.286, 0, 0.149, 0.373, 0.098);
-    eo.material.vertexColors = true;
-
-    let leg = group(body, i * 0.169, 0.41, 0),
-      arm = group(body, i * 0.284, 0.87, 0);
-    limbs.push([leg, arm, ear, i]);
-    E(leg, 0x929779, 0, -0.09, 0, 0.165, 0.201, 0.172);
-    E(leg, milk, 0, -0.285, -0.065, 0.14, 0.125, 0.224);
-    E(leg, red, 0, -0.302, -0.219, 0.119, 0.092, 0.099);
-    E(arm, milk, i * 0.069, -0.15, 0, 0.105, 0.217, 0.123);
-    E(arm, red, i * 0.101, -0.323, 0, 0.09, 0.09, 0.084);
-    E(body, wood, i * 0.247, 0.838, 0.122, 0.045, 0.125, 0.192);
-  }
-
-  function soft(k, x, y, z, w, h, d) {
-    const g = new T.BoxGeometry(1, 1, 1, 10, 10, 10),
-      a = g.attributes.position;
-    for (let i = 0; i < a.count; i++) {
-      let v = new T.Vector3().fromBufferAttribute(a, i),
-        q = v.clone().clampScalar(-0.32, 0.32);
-      v.sub(q).normalize().multiplyScalar(0.18).add(q);
-      a.setXYZ(i, v.x, v.y, v.z);
-    }
-    g.computeVertexNormals();
-    shape(body, g, k, x, y, z, w, h, d);
-  }
-  soft(0x994522, 0, 0.702, 0.339, 0.543, 0.51, 0.207);
-  soft(0xbb5727, 0, 0.792, 0.452, 0.57, 0.293, 0.066);
-  for (let i of [-1, 1]) {
-    B(body, dark, i * 0.188, 0.636, 0.481, 0.044, 0.165, 0.024);
-    B(body, 0xf7c764, i * 0.188, 0.64, 0.504, 0.066, 0.047, 0.023);
-  }
-  for (let i = 0; i < 8; i++)
-    E(
-      body,
-      milk,
-      0.071 * sin((i * PI) / 4),
-      0.822 + 0.071 * cos((i * PI) / 4),
-      0.496,
-      0.038,
-      0.038,
-      0.015,
-    );
-  E(body, 0xffaf23, 0, 0.822, 0.51, 0.045);
-  E(body, milk, 0, 0.36, 0.356, 0.131);
-  E(body, red, 0, 0.412, 0.387, 0.111, 0.086, 0.1);
-  for (let j of [-1, 1]) {
-    for (let i = 0; i < 3; i++) {
-      let tuft = E(
-        head,
-        milk,
-        j * (0.479 - 0.012 * i),
-        0.065 - i * 0.051,
-        0,
-        0.096,
-        0.047,
-        0.102,
-      );
-      tuft.rotation.z = j * (0.31 - i * 0.26);
-    }
-    for (let i = 0; i < 4; i++)
-      E(body, milk, j * 0.035 * i, 0.37 + sin(i) * 0.066, 0.418, 0.059);
-    B(body, 0x68351c, j * 0.268, 0.69, 0.354, 0.069, 0.27, 0.167);
-  }
-  for (let i = 0; i < 3; i++)
-    E(head, milk, -0.11 + 0.084 * i, 0.507, 0, 0.054, 0.106, 0.061).rotation.z =
-      -0.63;
-  B(body, 0xc06432, 0, 0.539, 0.472, 0.36, 0.155, 0.065);
-  E(body, 0xfeb953, 0, 0.543, 0.51, 0.026);
-  for (let i of [-1, 1]) {
-    for (let j of [-1, 1])
-      E(
-        limbs[(i + 1) / 2][0],
-        0xe46e40,
-        j * 0.057,
-        -0.32,
-        -0.278,
-        0.047,
-        0.052,
-        0.056,
-      );
-  }
-  const ink = new T.MeshBasicMaterial({ color: 0x492e22, side: T.BackSide });
-  let edges = [];
-  bunny.traverse((o) => {
-    if (o.isMesh && !o.userData.noInk) edges.push(o);
-  });
-  for (let o of edges) {
-    let edge = new T.Mesh(o.geometry, ink);
-    edge.scale.set(...o.scale.toArray().map((n) => 1 + 0.009 / n));
-    o.add(edge);
-  }
-  for (let j of [-1, 1]) {
-  }
-  mats[0x929779].emissive.set(0x3b4232);
-  mats[0xdf542b].emissive.set(0x902609);
+  const joint = (name) => rabbit.root.getObjectByName(name);
+  const body = joint("Spine"),
+    head = joint("Head"),
+    paw = joint("HandL");
+  const grip = ["L", "R"].map((side) => [
+    joint("Arm" + side),
+    joint("Elbow" + side),
+  ]);
   const footprint = document.createElement("canvas");
   footprint.width = footprint.height = 128;
   let fc = footprint.getContext("2d"),
@@ -1951,7 +1718,7 @@
   }
   const lanterns = group(S),
     bench = group(S, 2, 0, 6),
-    can = group(body, 0.42, 0.58, -0.46);
+    can = group(bunny);
   for (let [x, z] of [
     [1.8, 4],
     [-1.7, 2],
@@ -1971,6 +1738,12 @@
   for (let i = 0; i < 6; i++)
     E(can, 0x91cbe9, rand() * 0.18 - 0.09, -0.1 - i * 0.074, -0.5, 0.023);
   let watering = 0;
+  const handle = new T.Mesh(
+    new T.TorusGeometry(0.153, 0.023, 8, 24, PI),
+    new T.MeshStandardMaterial({ color: 0x546e72 }),
+  );
+  handle.position.y = 0.15;
+  can.add(handle);
   const wares = [
     ["庭院灯", "Lanterns", 30],
     ["长椅", "Bench", 20],
@@ -1983,7 +1756,7 @@
   function styleHome() {
     lanterns.visible = D.owned.includes(0);
     bench.visible = D.owned.includes(1);
-    mats[0x929779].color.set(D.blue ? 0x447890 : 0x929779);
+    rabbit.blue(D.blue);
   }
   function furnish(j) {
     if (!D.owned.includes(j)) {
@@ -2441,15 +2214,14 @@
       f.start +
       turn * Math.atan2(sin(f.heading - f.start), cos(f.heading - f.start));
     head.rotation.y = body.rotation.y = 0;
-    head.rotation.x = -0.11 + 0.08 * sin(4 * t);
-    body.rotation.x = -0.11 * flight + 0.28 * sin(q * PI);
-    let lift = sin(PI * cl(t / 0.72)) * 0.7 + 0.56 * q;
-    for (let [, arm, , i] of limbs) {
-      arm.rotation.order = "ZXY";
-      arm.rotation.x = 1.13 + lift;
-      arm.rotation.z = i > 0 ? -0.4 : 0.28;
-    }
-    let hand = limbs[1][1].localToWorld(new V(0.101, -0.32, 0));
+    head.rotation.x = 0.11 - 0.08 * sin(4 * t);
+    body.rotation.x = 0.11 * flight - 0.28 * sin(q * PI);
+    const lift = sin(PI * cl(t / 0.72)) * 0.7 + 0.56 * q;
+    grip.forEach(([arm, elbow], i) => {
+      arm.rotation.set(-1.1 - lift, 0, i ? -0.39 : 0.39);
+      elbow.rotation.x = -0.36;
+    });
+    const hand = paw.getWorldPosition(new V());
     pole.position.copy(hand);
     let a =
       0.27 +
@@ -3272,27 +3044,20 @@
     bend = max(0, bend - dt * 1.9);
     watering = max(0, watering - dt * 1.9);
     can.visible = watering > 0;
-    body.rotation.z = 0.036 * sin(step);
-    body.rotation.x = -sin(bend * PI) * 0.67;
-    body.position.y = 0.052 * abs(sin(step)) + 0.009 * sin(t * 0.003);
-    for (let { eye, base } of eyes) {
-      let a = eye.geometry.attributes.position,
-        k = 1 - 0.94 * Math.exp(-Math.pow((((t + 850) % 3650) - 1825) / 72, 2));
-      for (let j = 0; j < a.count; j++)
-        a.setY(j, 0.124 + (base[j * 3 + 1] - 0.124) * k);
-      a.needsUpdate = true;
+    const gait =
+      bend > 0 ? "plant" : step ? (keys.ShiftLeft ? "run" : "walk") : "idle";
+    const phase = bend > 0 ? 1 - bend : step ? step / (2 * PI) : t * 0.00032;
+    rabbit.pose(phase, gait, t * 0.001);
+    if (can.visible) {
+      const pour = sin(watering * PI);
+      body.rotation.x = 0.18 * pour;
+      grip[0][0].rotation.set(-1.29 - 0.24 * pour, 0, -0.36);
+      grip[0][1].rotation.x = -0.24;
+      can.rotation.x = -0.53 * pour;
+      can.position
+        .copy(bunny.worldToLocal(paw.getWorldPosition(new V())))
+        .sub(new V(0, 0.303, 0).applyQuaternion(can.quaternion));
     }
-    head.rotation.z = 0.044 * sin(t * 0.002);
-    head.rotation.y = 0.31 * sin(t * 0.001);
-    for (let [leg, arm, ear, i] of limbs) {
-      leg.rotation.x = i * 0.72 * sin(step);
-      arm.rotation.x = -leg.rotation.x * 0.8 + sin(bend * PI);
-      ear.rotation.x = 0.08 * sin(t * 0.004) + 0.15 * sin(step);
-    }
-    if (step === 0) body.rotation.y = 0.23 * sin(t * 0.001);
-    else body.rotation.y *= 0.87;
-    head.rotation.x = 0;
-    for (let [, arm] of limbs) arm.rotation.z = 0;
     fishing(dt, p);
     if (inside) {
       weather(dt, t, p);
