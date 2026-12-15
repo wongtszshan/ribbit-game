@@ -265,35 +265,12 @@
     background: #f6e4c4;
     min-width: 0;
   }
-  .sprite {
-    display: inline-block;
-    width: 40px;
-    height: 40px;
-    vertical-align: middle;
-    background-image: url(assets/ui/inventory.webp);
-    background-size: 1672% 941%;
-    mix-blend-mode: multiply;
-  }
   @media (max-width: 850px) {
     #portrait {
       display: none;
     }
-    #veil[data-view="bag"] article:before {
-      content: "";
-      display: block;
-      width: 66px;
-      height: 74px;
-      float: left;
-      margin: 0 12px 8px 0;
-      background: url(assets/ui/inventory.webp) 0 75%/330% auto;
-      border-radius: 12px;
-    }
     #grid {
       clear: both;
-    }
-    .sprite {
-      width: 28px;
-      height: 28px;
     }
     #grid button {
       font-size: 18px;
@@ -381,11 +358,19 @@
 <footer><span id="hint" class="pill"></span><button id="bag"></button></footer>
 <button id="use"></button>
 <div id="pad"><div id="dot"></div></div>
+<link rel="stylesheet" href="backpack.css?v=4.2" />
 <div id="veil" hidden>
+  <section id="satchel" role="dialog" aria-modal="true" tabindex="-1">
+    <div id="sceneBag" aria-hidden="true">
+      <div id="painting"><div id="held"></div></div>
+    </div>
+    <div id="sheet"><div id="insideBag"></div></div>
+  </section>
   <aside id="portrait"></aside>
   <article id="panel"></article>
 </div>
 <div id="note" class="pill" hidden></div>
+<script src="backpack.js?v=4.2"></script>
 <script src="three.min.js"></script>
 <script src="rabbit.js?v=2.0.1"></script>
 <script src="rabbit-materials.js?v=3.0"></script>
@@ -2091,31 +2076,6 @@
               ? tr("已浇水", "Watered")
               : tr("浇水", "Water"));
   }
-  function itemIcon(j) {
-    let n = {
-      60: 0,
-      61: 1,
-      62: 2,
-      63: 3,
-      64: 4,
-      65: 5,
-      66: 6,
-      104: 7,
-      67: 8,
-      120: 9,
-    }[j];
-    if (j < 5 || j === 6) n = j === 6 ? 5 : j;
-    if (n === undefined) return "";
-    let x = [665, 829, 995, 1156, 1320, 1482][n % 6],
-      y = j < 60 ? 287 : n < 6 ? 435 : 579;
-    return (
-      '<i class="sprite" style="background-position:' +
-      (x - 50) / 15.72 +
-      "% " +
-      (y - 50) / 8.41 +
-      '%"></i>'
-    );
-  }
   function show(m, s = 0) {
     veil.dataset.view = m;
     mode = m;
@@ -2125,24 +2085,18 @@
     joy = [0, 0];
     update();
     if (!m) return;
+    if (m === "bag") return satchelUI.open();
     let title =
       m === "help"
         ? tr("田园手记", "Field notes")
-        : m === "bag"
-          ? tr("背包", "Backpack")
-          : m === "plant"
-            ? tr("播种", "Plant")
-            : label(m);
+        : m === "plant"
+          ? tr("播种", "Plant")
+          : label(m);
     panel.innerHTML =
       '<button style="float:right" onclick="show(\'\')">×</button><h2>' +
       title +
       "</h2>";
     if (m === "goods") return goods();
-    if (m === "bag" && typeof near === "number" && D.plots[near])
-      panel.innerHTML +=
-        '<button onclick="if(confirm(tr(&quot;清除此格作物？&quot;,&quot;Clear this plot?&quot;)))clearPlot()">' +
-        tr("清除此格", "Clear plot") +
-        "</button>";
     if (m === "shop")
       panel.innerHTML +=
         '<button style="float:right" onclick="show(&quot;goods&quot;)">' +
@@ -2217,8 +2171,7 @@
           '" onclick="show(mode,' +
           j +
           ')">' +
-          (j < 60 && !itemIcon(j) ? "<small>✉</small>" : "") +
-          (itemIcon(j) || item(j)[2]) +
+          satchelUI.itemArt(j) +
           "<small>" +
           D.inv[j] +
           (m === "store" ? "/" + D.store[j] : "") +
@@ -2250,12 +2203,6 @@
           : m === "plant"
             ? btn(1, tr("播种", "Plant"))
             : tr("✉ 种子", "✉ Seeds"));
-    if (m === "bag")
-      panel.innerHTML +=
-        "<p>" +
-        tr("收获图鉴 ", "Harvest journal ") +
-        D.found.length +
-        "/60</p>";
   }
   function trade(f) {
     let j = sel,
@@ -2655,6 +2602,10 @@
   onkeydown = (e) => {
     if (!cover.hidden) {
       if (e.code === "Enter") begin.click();
+      return;
+    }
+    if (mode === "bag" && satchelUI.key(e)) {
+      e.preventDefault();
       return;
     }
     keys[e.code] = 1;

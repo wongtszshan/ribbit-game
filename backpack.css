@@ -1,0 +1,427 @@
+#veil[data-view="bag"] {
+  z-index: 6;
+  padding: 0;
+  background: #455538;
+  overflow: hidden;
+}
+#veil[data-view="bag"] > :not(#satchel),
+#veil:not([data-view="bag"]) #satchel {
+  display: none;
+}
+#satchel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr min(47vw, 83vh);
+  align-items: center;
+  background:
+    linear-gradient(90deg, transparent 60%, #75532555),
+    url(assets/ui/bag/meadow.webp) center 55% / cover;
+  color: #55321d;
+  font-weight: 700;
+  line-height: 1.2;
+  isolation: isolate;
+}
+#satchel * {
+  box-sizing: border-box;
+}
+#sceneBag {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+#painting {
+  position: absolute;
+  height: max(100%, 54vw);
+  aspect-ratio: 1;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: url(assets/ui/bag/meadow.webp) center/cover;
+}
+#held {
+  position: absolute;
+  width: 14%;
+  aspect-ratio: 1;
+  bottom: 44.7%;
+  left: 54.8%;
+  transform: rotate(9deg);
+  filter: drop-shadow(1px 3px 1px #4d2c202e);
+}
+#sheet {
+  position: relative;
+  container-type: inline-size;
+  margin: 2vh 1.8vw 2vh -1.1vw;
+  height: min(96vh, 57vw);
+  padding: 0;
+  background: #ffebc8;
+  border: 2px solid #e8c595;
+  box-shadow:
+    0 8px 20px #4020083b,
+    inset 0 0 25px #c9894238;
+  border-radius: 6% 4% 5% 4% / 4% 5% 4% 5%;
+  isolation: isolate;
+  animation: unfold 0.22s ease-out;
+}
+#sheet:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--pulp);
+  opacity: 0.105;
+  mix-blend-mode: multiply;
+  border-radius: inherit;
+  pointer-events: none;
+}
+#insideBag {
+  position: absolute;
+  inset: 3% 6%;
+  display: grid;
+  grid-template-rows: 12% 54% 8% 16% 10%;
+  font-size: 3.55cqw;
+}
+#satchel button {
+  color: inherit;
+  background: none;
+  padding: 0;
+  box-shadow: none;
+  line-height: 1.15;
+}
+#satchel button:focus-visible {
+  outline: 3px solid #9e5119;
+  outline-offset: 2px;
+}
+#satchel button:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+#satchel button:hover:not(:disabled) {
+  filter: brightness(0.91);
+}
+.bagRow {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+}
+.bagRow strong {
+  font-size: 6.5cqw;
+  font-weight: 900;
+}
+.bagRow .meter {
+  font-size: 4cqw;
+  border-left: 2px solid #af784e85;
+  padding-left: 2cqw;
+}
+#satchel .bagClose {
+  border: 2px solid #b78b57;
+  background: #ffefcd;
+  border-radius: 51% 44% 54% 49%;
+  color: #934721;
+  width: 10cqw;
+  height: 10cqw;
+  font-size: 7cqw;
+  box-shadow: 0 2px #754b3044;
+}
+#bagLang {
+  margin-left: auto;
+  font-size: 3.2cqw;
+}
+#slots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 2.2cqw;
+  padding-top: 1.6cqw;
+}
+#slots > * {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  background: #c28f5040;
+  border-radius: 13% 10% 14% 11%;
+  box-shadow: inset 0 2px 4px #86502314;
+}
+#slots button:hover {
+  background: #edca91;
+}
+#slots button[aria-pressed="true"] {
+  outline: solid 0.54cqw #d55c22;
+  outline-offset: 0.27cqw;
+  box-shadow: inset 0 0 0 0.4cqw #ee8b44;
+  background: #ffda96;
+}
+#slots button[aria-pressed="true"]:before {
+  content: "";
+  position: absolute;
+  top: -1cqw;
+  right: -1cqw;
+  width: 2cqw;
+  height: 0.58cqw;
+  background: #d85f1e;
+  transform: rotate(-42deg);
+  border-radius: 20px;
+}
+#slots .qty {
+  position: absolute;
+  bottom: 1%;
+  right: 1%;
+  font-size: 3.85cqw;
+  min-width: 5.8cqw;
+  padding: 0.5cqw 1cqw;
+  border-radius: 48%;
+  background: #fff4d9;
+}
+#slots .cellArt {
+  position: absolute;
+  inset: 6%;
+  display: grid;
+  place-items: center;
+}
+.paintIcon {
+  display: block;
+  position: relative;
+  background-repeat: no-repeat;
+  background-size: 400% 400%;
+  width: 100%;
+  height: 100%;
+}
+.cellArt > .paintIcon {
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1;
+  max-width: 100%;
+}
+.paintIcon > .paintIcon {
+  position: absolute;
+  width: 52%;
+  height: 52%;
+  left: 18%;
+  top: 32%;
+  transform: rotate(7deg);
+  mix-blend-mode: multiply;
+}
+#slots .unseen {
+  filter: sepia(1) brightness(0.49);
+  opacity: 0.22;
+}
+#slots button[aria-pressed="true"] .cellArt,
+#held .paintIcon {
+  animation: pluck 0.22s ease-out;
+}
+#turns {
+  justify-content: center;
+  gap: 3cqw;
+  font-size: 4cqw;
+}
+#turns button {
+  height: 100%;
+  width: 14%;
+  font-size: 6cqw;
+  color: #a45624;
+}
+#description {
+  border-top: 0.45cqw dotted #b88659;
+  gap: 2cqw;
+}
+#description > .paintIcon,
+.bagRow > .journalArt {
+  flex: none;
+  width: 18cqw;
+  height: 18cqw;
+}
+#description strong {
+  font-size: 4.45cqw;
+  display: block;
+  overflow-wrap: anywhere;
+}
+#description small {
+  display: block;
+  margin-top: 1cqw;
+  font-size: 3.25cqw;
+  font-weight: 600;
+}
+#description .kind {
+  font-size: 2.7cqw;
+  color: #fffbea;
+  background: #818341;
+  padding: 0.45cqw 1.4cqw;
+  border-radius: 2cqw;
+  white-space: nowrap;
+  display: inline-block;
+  vertical-align: middle;
+}
+#satchel .actionBag {
+  background: #a34d26;
+  color: #fff4d9;
+  padding: 1.6cqw 2.4cqw;
+  white-space: nowrap;
+  margin-left: auto;
+  font-size: 3cqw;
+}
+#satchel #openJournal {
+  background: #667138;
+  color: #fff8da;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.2cqw;
+  border-radius: 3cqw;
+  font-size: 4.25cqw;
+  box-shadow: inset 0 -3px #3b481d45;
+}
+#openJournal .paintIcon,
+.bagRow .journalArt {
+  width: 10cqw;
+  height: 10cqw;
+}
+#satchel .coin {
+  display: inline-block;
+  width: 3.6cqw;
+  height: 3.6cqw;
+  border-radius: 50%;
+  background: #f9bf3f;
+  border: 0.55cqw double #ac651a;
+  vertical-align: middle;
+}
+@keyframes pluck {
+  0% {
+    transform: scale(0.87);
+  }
+  60% {
+    transform: scale(1.07);
+  }
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateY(8px) rotate(1deg);
+  }
+}
+@media (min-aspect-ratio: 19/10) {
+  #satchel {
+    grid-template-columns: 1fr 82vh;
+  }
+  #painting {
+    width: 100%;
+    height: auto;
+  }
+}
+@media (max-aspect-ratio: 13/10) {
+  #satchel {
+    grid-template-columns: 1fr 55vw;
+  }
+  #sheet {
+    height: 65vw;
+  }
+  #painting {
+    height: max(100%, 50vw);
+    left: 47%;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  #satchel {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto;
+    background: #9db2ab;
+  }
+  #sheet {
+    width: min(96vw, 63dvh);
+    height: min(110vw, 72dvh);
+    margin: -3vh auto 1vh;
+  }
+  #painting {
+    width: max(100vw, 68dvh);
+    height: auto;
+    top: 54%;
+  }
+  #sceneBag {
+    height: 100%;
+    background: url(assets/ui/bag/meadow.webp) center/cover;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #satchel * {
+    animation: none !important;
+  }
+}
+#satchel:focus {
+  outline: none;
+}
+.packMark {
+  background: url(assets/ui/bag/mark.svg) center/contain no-repeat;
+}
+.paintIcon {
+  display: grid;
+  place-items: center;
+}
+.paintIcon i {
+  display: block;
+  background-repeat: no-repeat;
+}
+.paintIcon > .paintIcon {
+  width: 45%;
+  height: 45%;
+  left: 20%;
+  top: 35%;
+}
+#satchel #slots > * {
+  background-color: #c28f5035;
+}
+#satchel #slots button[aria-pressed="true"] {
+  background-color: #ffda96;
+}
+#description > .paintIcon {
+  width: 14cqw;
+  height: 14cqw;
+}
+#slots .cellArt {
+  inset: 11%;
+}
+#sheet:after {
+  opacity: 0.067;
+}
+#held {
+  bottom: 45%;
+  left: 55.5%;
+  width: 12.7%;
+}
+#satchel {
+  background: #779bb0 url(assets/ui/bag/meadow.webp) right center / auto 100%;
+}
+#sceneBag {
+  width: 110%;
+}
+#painting {
+  left: 46%;
+}
+@media (max-aspect-ratio: 1/1) {
+  #sceneBag {
+    width: 100%;
+  }
+  #painting {
+    width: max(100vw, 54dvh);
+    left: 50%;
+    top: 53%;
+  }
+  #satchel {
+    background: #8b9970;
+  }
+  #sheet {
+    width: min(96vw, 58dvh);
+    height: min(112vw, 67dvh);
+  }
+}
+#grid button > .paintIcon {
+  display: inline-grid;
+  width: min(42px, 7vw);
+  height: min(42px, 7vw);
+  vertical-align: middle;
+  margin-right: 2px;
+}
+@media (min-aspect-ratio:3/5) and (max-aspect-ratio:1/1){
+ #satchel{background:#9e9660;grid-template-rows:42dvh 58dvh}
+ #sheet{margin:-1dvh auto 1dvh;width:52dvh;height:58dvh}
+ #sceneBag{height:45dvh;background:#8aacaf}
+ #painting{width:100vw;top:calc(41dvh - 5vw)}
+}
