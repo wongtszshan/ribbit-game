@@ -338,6 +338,7 @@
 <script src="backpack.js?v=4.4"></script>
 <script src="village.js?v=4.5"></script>
 <script src="three.min.js"></script>
+<script src="market.js?v=5.1"></script>
 <script src="lighting.js?v=5.0.1"></script>
 <script src="rabbit.js?v=2.0.1"></script>
 <script src="rabbit-materials.js?v=3.0"></script>
@@ -426,15 +427,7 @@
     red = 0xdf582e,
     green = 0x647a39;
 
-  for (let j = 0; j < 15; j++) {
-    let x = -8.45 + j * 0.35,
-      y = 0.32 * sin((j / 14) * PI);
-    B(world, j % 2 ? 0xad7142 : 0xc48b59, x, y, 1, 0.34, 0.14, 2.6);
-    for (let z of [-0.26, 2.26]) {
-      if (j % 3 == 1) L(world, wood, x, y + 0.36, z, 0.089, 0.92);
-      B(world, wood, x, y + 0.75, z, 0.37, 0.095, 0.11);
-    }
-  }
+  const rivers = riverside();
   let walls = [];
   function house(x, z, shop) {
     let p = group(world, x, 0, z);
@@ -471,51 +464,8 @@
     B(p, dark, 1.59, 5.49, -0.5, 0.8, 0.18, 0.84);
     let front = group(p, 0, 0, 2);
     if (shop) {
-      for (let i of [-1, 1]) {
-        L(front, wood, i * 2.34, 1.26, 1.32, 0.07, 2.52);
-        B(front, 0xb97641, i * 1.44, 0.99, 0.73, 1.44, 0.19, 0.22);
-        for (let j = 0; j < 6; j++)
-          E(
-            front,
-            i < 0 ? 0xe69020 : 0x73a538,
-            i * (0.98 + j * 0.18),
-            1.16,
-            0.55,
-            0.117,
-          );
-        for (let j = 0; j < 5; j++)
-          B(
-            front,
-            0x975830,
-            i * (0.45 + j * 0.414),
-            0.46,
-            0.834,
-            0.38,
-            0.78,
-            0.066,
-          );
-        E(front, milk, i * 0.312, 1.386, 0.641, 0.183, 0.143, 0.062);
-        E(front, dark, i * 0.219, 1.514, 0.753, 0.073);
-        E(front, milk, i * 0.23, 1.54, 0.817, 0.019);
-        E(front, milk, i * 0.32, 0.97, 0.735, 0.14, 0.1, 0.127);
-      }
-      B(front, wood, 0, 0.9, 0.87, 4.92, 0.09, 0.16);
-
-      B(front, dark, 0, 1.45, 0, 4.4, 2.35, 0.09);
-      B(front, wood, 0, 0.45, 0.38, 4.8, 0.9, 0.8);
-      for (let j = -5; j <= 5; j++) {
-        let k = j % 2 ? milk : 0xf0a82f;
-        B(front, k, j * 0.46, 2.82, 0.69, 0.46, 0.1, 1.84).rotation.x = 0.29;
-        E(front, k, j * 0.46, 2.51, 1.55, 0.23, 0.25, 0.065);
-        if (abs(j) > 1) E(front, j % 2 ? red : green, j * 0.39, 1, 0.61, 0.18);
-      }
-      E(front, red, 0, 1.47, 0.35, 0.55, 0.48, 0.41);
-      for (let i of [-1, 1]) {
-        shape(front, cone, red, 0.34 * i, 1.88, 0.32, 0.22, 0.61, 0.17);
-        E(front, dark, i * 0.21, 1.51, 0.73, 0.042);
-      }
-      E(front, milk, 0, 1.32, 0.72, 0.23, 0.14, 0.13);
-      E(front, dark, 0, 1.37, 0.85, 0.06);
+      rivers.shop(front);
+      walls.push([x,z+3,2.59,.84]);
     } else {
       B(front, wood, -0.84, 1, 0, 1.38, 2, 0.16);
       E(front, wood, -0.84, 1.96, 0, 0.69, 0.55, 0.08);
@@ -900,16 +850,6 @@
       x = distance * cos(a),
       z = distance * sin(a);
     if (abs(x + 6) > 3) oak(x, z, 1.11 + 0.32 * sin(i * 3.4));
-  }
-  for (let j of [-28.4, 28.4]) {
-    for (let i = -8; i <= 8; i++) {
-      let x = -6 + 0.31 * i;
-      B(world, i % 2 ? wood : 0xad7142, x, 0.032, j, 0.3, 0.096, 2.88);
-      for (let s of [-1, 1])
-        if (i % 4 === 0) L(world, dark, x, 0.4, j + s * 1.37, 0.069, 0.98);
-    }
-    for (let s of [-1, 1])
-      B(world, wood, -6, 0.76, j + s * 1.37, 5.22, 0.084, 0.112);
   }
   // Working hill mill
   const mill = group(world, 1, 0, -32),
@@ -1615,13 +1555,13 @@
             p,
             [0xa64426, 0xc4542c, 0xb24920, 0xb95c38][(rand() * 4) | 0],
             side * a,
-            5.18 - a * 0.675,
+            5.18 - a * 0.675 + (shop ? .065+.017*sin(k*37+j*8) : 0),
             k * 0.435,
             0.404,
             0.127,
-            0.441,
+            shop ? .427 : .441,
           );
-          tile.rotation.z = -side * 0.558;
+          tile.rotation.z = -side * (shop ? .475 : .558);
         }
       }
       B(p, dark, side * 1.59, 3.96, 2.395, 4.02, 0.17, 0.14).rotation.z =
@@ -3128,8 +3068,8 @@
       step += s * 3.2;
     } else step = 0;
     p.y =
-      abs(p.x + 6) < 2.55 && abs(p.z - 1) < 1.18
-        ? 0.07 + 0.32 * cos(((p.x + 6) * PI) / 5.1)
+      abs(p.x + 6) < 2.625 && abs(p.z - 1) < 1.18
+        ? rivers.deck(p.x+6,1)
         : 0;
     if (p.x > 2.78 && p.x < 8.78 && p.z > 0.2 && p.z < 3.5) p.y = 0.136;
     positionName(p);
@@ -3159,7 +3099,7 @@
     }
     sails.rotation.z = t * 0.00023;
     apples.visible = D.appleDay !== D.day;
-    if (abs(p.x + 6) < 2.55 && abs(abs(p.z) - 28.4) < 1.21) p.y = 0.08;
+    if (abs(p.x + 6) < 2.625 && abs(abs(p.z) - 28.4) < 1.21) p.y = rivers.deck(p.x+6,28.4);
     let target = p.clone();
     target.y += 1.46;
     let r = zoom;
@@ -3252,6 +3192,7 @@
     }
     weather(dt, t, p);
     atmosphere(t * 0.001);
+    rivers.animate(t * .001, p);
     valley.draw();
     requestAnimationFrame(frame);
   }
