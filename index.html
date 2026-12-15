@@ -691,6 +691,7 @@
             s * 0.076,
             s * 0.315,
           );
+          leaf.userData.forest = true;
           leaf.rotation.set(-0.38 * e, b, 0.31 * j);
         }
     }
@@ -723,6 +724,9 @@
         4.5 * s,
       );
     }
+    p.traverse((o) => {
+      if (o.isMesh) o.userData.forest = true;
+    });
     crown(x, 5.96 * s, z, 5.6 * s);
     walls.push([x, z, s * 0.45 + 0.25, s * 0.45 + 0.25]);
   }
@@ -1642,9 +1646,54 @@
 
   grow();
   world.updateMatrixWorld();
+  // Tree instances share materials with buildings and rocks. Isolate only the
+  // vegetation colour pass, leaving the original shadow casters intact.
+  const sight = { value: new T.Vector3() };
+  function clearSight(shader) {
+    shader.uniforms.rabbitView = sight;
+    shader.vertexShader =
+      "varying vec3 sightPoint;\n" +
+      shader.vertexShader.replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\nsightPoint=mvPosition.xyz;",
+      );
+    shader.fragmentShader =
+      "uniform vec3 rabbitView;\nvarying vec3 sightPoint;\n" +
+      shader.fragmentShader.replace(
+        "#include <clipping_planes_fragment>",
+        `
+      #include <clipping_planes_fragment>
+      float depth=-sightPoint.z;
+      float gap=sightPoint.z-rabbitView.z;
+      if(gap>0.0){
+        // A tapered, feathered window follows the projected body, even when
+        // fishing moves the look target away from the rabbit.
+        float ratio=depth/max(0.1,-rabbitView.z);
+        vec2 offset=sightPoint.xy-rabbitView.xy*ratio;
+        offset.y*=0.65;
+        float radius=1.04*ratio+0.18;
+        float windowMask=1.0-smoothstep(radius,radius+0.22*depth,length(offset));
+        float nearFade=1.0-smoothstep(1.55,2.45,depth);
+        float fade=max(nearFade,windowMask)*smoothstep(0.0,0.45,gap);
+        float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))));
+        if(noise<fade) discard;
+      }`,
+      );
+  }
+  leafMat.onBeforeCompile = clearSight;
+  const treeMaterials = new Map();
+  function treeMaterial(base) {
+    if (!treeMaterials.has(base)) {
+      const m = base.clone();
+      m.onBeforeCompile = clearSight;
+      treeMaterials.set(base, m);
+    }
+    return treeMaterials.get(base);
+  }
   let batches = new Map();
   world.traverse((o) => {
     if (!o.isMesh) return;
+    if (o.userData.forest) o.material = treeMaterial(o.material);
     let id = o.geometry.id + "-" + o.material.id;
     if (
       o.geometry === foliage ||
@@ -2488,6 +2537,7 @@
     for (let k of keys) if (mats[k]) mats[k].map = tx;
   }
   finish([dark, wood, 0xa76540, 0x9e5231, 0x875135, 0xb07a49], true);
+  for (const [base, tree] of treeMaterials) tree.map = base.map;
   finish(
     [
       0xffdfa4, 0xa64426, 0xc4542c, 0xb24920, 0xb95c38, 0x994522, 0xbb5727,
@@ -2942,6 +2992,7 @@
   daylight.shadow.normalBias = 0.022;
   put(room, new T.PointLight(0xffdf93, 5, 5), -3, 2.7, -2.93);
   function enterHouse() {
+    boom = Infinity;
     c.animate([{ filter: "brightness(.15)" }, { filter: "brightness(1)" }], {
       duration: 470,
       easing: "ease-out",
@@ -3006,6 +3057,19 @@
     compass.hidden = !!mode || !a || innerWidth < 680;
     if (compass.textContent !== a) compass.textContent = a;
   }
+  // Clamp immediately at solids and ease back to the requested zoom on exit.
+  let boom = Infinity;
+  const solids = walls
+    .filter(([, , w]) => w > 2)
+    .map(
+      ([x, z, w, h]) =>
+        new T.Box3(
+          new V(x - w + 0.12, 0, z - h + 0.12),
+          new V(x + w - 0.12, 6, z + h - 0.12),
+        ),
+    );
+  const boomRay = new T.Ray(),
+    boomHit = new V();
   function frame(t) {
     if (!cover.hidden) {
       requestAnimationFrame(frame);
@@ -3077,19 +3141,6 @@
     target.x -= 0.22 * shopView;
     target.y += 0.53 * shopView;
 
-    for (let q = 0.6; q < zoom; q += 0.18) {
-      if (
-        walls.some(
-          ([a, b, w, h]) =>
-            w > 2 &&
-            abs(p.x + q * sin(viewYaw) * cos(pitch) - a) < w - 0.22 &&
-            abs(p.z + q * cos(viewYaw) * cos(pitch) - b) < h - 0.22,
-        )
-      ) {
-        r = max(0.65, q - 0.12);
-        break;
-      }
-    }
     C.position.set(
       p.x + r * sin(viewYaw) * cos(pitch),
       target.y + r * sin(pitch) + shopView * 0.9,
@@ -3136,7 +3187,21 @@
         target.z + dist * cos(theta),
       );
     }
+    boomRay.origin.copy(target);
+    boomRay.direction.subVectors(C.position, target);
+    let limit = boomRay.direction.length();
+    boomRay.direction.normalize();
+    for (const solid of solids) {
+      if (boomRay.intersectBox(solid, boomHit))
+        limit = min(limit, max(0.65, boomHit.distanceTo(target) - 0.13));
+    }
+    boom = boom >= limit ? limit : limit - (limit - boom) * Math.exp(-9 * dt);
+    boomRay.at(boom, C.position);
     C.lookAt(target);
+    C.updateMatrixWorld();
+    sight.value.copy(p);
+    sight.value.y += 1.21;
+    sight.value.applyMatrix4(C.matrixWorldInverse);
     if (!mode) {
       near = null;
       let best = 2;
