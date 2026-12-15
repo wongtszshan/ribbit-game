@@ -549,6 +549,7 @@ function createRabbit() {
   return {
     root,
     bones,
+    version: "V2.0.1",
     pose,
     expression(i) {
       mood = i;

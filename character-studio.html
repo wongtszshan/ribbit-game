@@ -155,7 +155,7 @@
     }
   </style>
   <header>
-    <strong>✿　MOSSBROOK　<small data-t="角色工坊|STUDIO"></small></strong
+    <strong>✿　MOSSBROOK　<small data-t="角色工坊|STUDIO"></small> <small id="modelVersion"></small></strong
     ><button id="lang">English</button>
   </header>
   <main>
@@ -181,7 +181,7 @@
       ></p>
       <a
         style="color: inherit"
-        href="assets/rabbit.glb"
+        href="assets/rabbit.glb?v=2.0.1"
         download
         data-t="下载模型 ↓ GLB|Download ↓ GLB"
       ></a>
@@ -189,7 +189,7 @@
   </main>
   <dialog><img src="assets/rabbit-sheet.webp" alt="Rabbit" /></dialog>
   <script src="three.min.js"></script>
-  <script src="rabbit.js"></script>
+  <script src="rabbit.js?v=2.0.1"></script>
   <script>
     const $ = (s) => document.querySelector(s),
       canvas = $("canvas"),
@@ -221,6 +221,7 @@
     );
     plane.rotation.x = -Math.PI / 2;
     plane.receiveShadow = true;
+    $("#modelVersion").textContent = rabbit.version || "V1";
     studio.add(rabbit.root, key, sky, rim, plane);
     let contact = new T.Group();
     studio.add(contact);
