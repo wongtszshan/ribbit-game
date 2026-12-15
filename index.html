@@ -741,6 +741,179 @@
       r = 17 + rand() * 5;
     crown(cos(a) * r, rand() * 0.65, sin(a) * r, 1 + rand() * 3.7);
   }
+  const petalGeo = new T.SphereGeometry(1, 10, 7);
+  function trail(x, z) {
+    return min(abs(hypot(x, z) - 29) - 1.24, abs(x) - 1.14, abs(z - 1) - 1.05);
+  }
+  for (let i = 0; i < 66; i++) {
+    let a = i * 2.4,
+      x = 40 * cos(a),
+      z = 40 * sin(a);
+    if (abs(x + 6) > 3) oak(x, z, 0.87 + 0.48 * sin(i * 3.4));
+  }
+  for (let j of [-28.4, 28.4]) {
+    for (let i = -8; i <= 8; i++) {
+      let x = -6 + 0.31 * i;
+      B(world, i % 2 ? wood : 0xad7142, x, 0.032, j, 0.3, 0.096, 2.88);
+      for (let s of [-1, 1])
+        if (i % 4 === 0) L(world, dark, x, 0.4, j + s * 1.37, 0.069, 0.98);
+    }
+    for (let s of [-1, 1])
+      B(world, wood, -6, 0.76, j + s * 1.37, 5.22, 0.084, 0.112);
+  }
+  // Working hill mill
+  const mill = group(world, 1, 0, -32),
+    sails = group(S, 1, 4.35, -29.92);
+  shape(
+    mill,
+    new T.CylinderGeometry(1.46, 2.26, 6, 24),
+    0xffe2ac,
+    0,
+    3,
+    0,
+    1,
+    1,
+    1,
+  );
+  shape(mill, cone, 0x994528, 0, 7, 0, 2.08, 2.57, 2.08);
+  for (let y of [0.3, 2.41, 5.89])
+    L(mill, wood, 0, y, 0, 2.43 - 0.13 * y, 0.16);
+  B(mill, wood, 0, 1, 2.14, 1.26, 2, 0.23);
+  E(mill, 0xffc456, 0.39, 1, 2.27, 0.087);
+
+  walls.push([1, -32, 2.32, 2.32]);
+  for (let i = 0; i < 4; i++) {
+    let wing = group(sails);
+    wing.rotation.z = (i * PI) / 2;
+    B(wing, dark, 0, 1.97, 0, 0.13, 4, 0.13);
+    B(wing, milk, 0.36, 2.57, 0, 0.68, 2.76, 0.043);
+    for (let j = 0; j < 6; j++)
+      B(wing, wood, 0.36, 1.21 + 0.53 * j, 0.035, 0.81, 0.048, 0.046);
+  }
+  E(sails, wood, 0, 0, 0.13, 0.31);
+  for (let x of [-2.9, 4.7])
+    for (let i = 0; i < 23; i++) {
+      let z = -26 + (i % 6) * 0.63,
+        u = x + Math.floor(i / 6) * 0.69,
+        h = 1.2 + 0.29 * sin(i);
+      L(world, green, u, h / 2, z, 0.033, h);
+      bloom(world, u, h, z, 0xffb31f, 0.3, cos(i) * 0.57);
+      for (let side of [-1, 1])
+        E(
+          world,
+          green,
+          u + 0.124 * side,
+          h * 0.55,
+          z,
+          0.19,
+          0.08,
+          0.085,
+        ).rotation.z = side * 0.62;
+    }
+  for (let side of [-1, 1]) {
+    B(mill, wood, side * 0.807, 1, 2.06, 0.126, 2, 0.14);
+    for (let j = 0; j < 3; j++)
+      B(mill, 0xc58454, side * (0.12 + j * 0.21), 1, 2.266, 0.196, 1.93, 0.06);
+    for (let j = 0; j < 8; j++) {
+      let a = side * j * 0.213;
+      B(
+        mill,
+        wood,
+        0.78 * sin(a),
+        1.96 + 0.67 * cos(a),
+        2.023,
+        0.148,
+        0.21,
+        0.18,
+      ).rotation.z = -a;
+    }
+    let window = group(mill, 1.44 * side, 3.9, 1.07);
+    window.rotation.y = side * 0.88;
+    B(window, wood, 0, 0, 0, 0.87, 1.27, 0.132);
+    for (let j of [-1, 1])
+      for (let n of [-1, 1])
+        B(window, 0xffb53b, j * 0.19, n * 0.262, 0.071, 0.31, 0.468, 0.063);
+    B(window, dark, 0, -0.67, 0.08, 1, 0.09, 0.24);
+  }
+  for (let j = 0; j < 16; j++) {
+    let a = (j * PI) / 8;
+    L(mill, wood, 2.12 * sin(a), 2.91, 2.12 * cos(a), 0.046, 0.86);
+    B(
+      mill,
+      wood,
+      2.12 * sin(a + 0.196),
+      3.29,
+      2.12 * cos(a + 0.196),
+      0.86,
+      0.074,
+      0.086,
+    ).rotation.y = a + 0.196;
+  }
+  for (let x of [-2.38, 4.42])
+    for (let j = 0; j < 9; j++) {
+      let z = -27.66 + j * 0.87;
+      B(world, wood, x, 0.47, z, 0.129, 0.94, 0.13);
+      for (let h of [0.29, 0.65])
+        B(world, 0xc88852, x, h, z, 0.068, 0.081, 0.9);
+    }
+  const apples = group(S);
+  for (let i = 0; i < 8; i++) {
+    let x = -25 - 3.8 * (i % 3),
+      z = 5 + Math.floor(i / 3) * 4.44;
+    oak(x, z, 0.72);
+    for (let j = 0; j < 12; j++) {
+      let a = (j * PI) / 6;
+      let X = x + 1.93 * sin(a),
+        Z = z + 1.93 * cos(a),
+        Y = 2.34 + 0.26 * sin(j * 4);
+      E(apples, 0xd43d1e, X, Y, Z, 0.164, 0.167, 0.152);
+      L(apples, dark, X, Y + 0.211, Z, 0.022, 0.164);
+      E(apples, green, X + 0.072, Y + 0.211, Z, 0.084, 0.036, 0.056);
+    }
+  }
+  for (let i = 0; i < 42; i++) {
+    let a = i * 2.399,
+      x = 34 * cos(a),
+      z = 34 * sin(a);
+    if (abs(x + 6) > 3 && abs(x) > 4) crown(x, 0.58, z, 3.1);
+  }
+  for (let x of [25, 30, 34]) for (let z of [-9, 8, 16]) oak(x, z, 0.88);
+  for (let i = 0; i < 13; i++) {
+    let x = 26 + sin(i * 3) * 3,
+      z = -1 + cos(i * 2) * 2;
+    for (let j = 0; j < 9; j++) {
+      let a = j * 2.4;
+      L(world, green, x + 0.23 * j, 0.34, z + sin(a) * 0.37, 0.017, 0.67);
+      bloom(
+        world,
+        x + 0.23 * j,
+        0.68,
+        z + sin(a) * 0.37,
+        i % 2 ? 0xf28f69 : milk,
+        0.17,
+        a,
+      );
+    }
+  }
+  for (let i = 0; i < 410; i++) {
+    let a = i * 2.4,
+      d = 24 + sin(i * 0.4) * 10,
+      x = cos(a) * d,
+      z = sin(a) * d;
+    if (abs(x + 6) < 2.6 || trail(x, z) < 0) continue;
+    for (let j = -1; j <= 1; j++)
+      E(
+        world,
+        0x7a972f,
+        x + 0.094 * j,
+        0.14,
+        z,
+        0.052,
+        0.207,
+        0.051,
+      ).rotation.z = -j * 0.49;
+  }
+
   function road(x, z) {
     let center = z > 1 ? 0.4 * sin((z - 1) * 0.7) : 0.18 * (1 - z) ** 1.62;
     return (
@@ -753,23 +926,23 @@
     );
   }
   const turf = document.createElement("canvas");
-  turf.width = turf.height = 1536;
+  turf.width = turf.height = 2304;
   const ctx = turf.getContext("2d"),
-    pixels = ctx.createImageData(1536, 1536);
-  for (let j = 0; j < 1536; j++)
-    for (let i = 0; i < 1536; i++) {
-      let x = i / 32 - 24,
-        z = j / 32 - 24,
+    pixels = ctx.createImageData(2304, 2304);
+  for (let j = 0; j < 2304; j++)
+    for (let i = 0; i < 2304; i++) {
+      let x = i / 24 - 48,
+        z = j / 24 - 48,
         h =
           sin(x * 0.9 + z * 0.4) +
           0.48 * cos(z * 2.4 - x) +
           0.45 * sin(x * 3.1 + z * 2.9) +
           rand() * 0.7,
-        d = road(x, z),
+        d = hypot(x, z) > 15 ? trail(x, z) : road(x, z),
         a = min(1, max(0, 0.46 - d * 2 + rand() * 0.31)),
         v = h * 10 + rand() * 11 - 6,
         shore = max(0, 1 - abs(abs(x + 6) - 2));
-      let b = (i + j * 1536) * 4;
+      let b = (i + j * 2304) * 4;
       pixels.data[b] = 145 + v * 1.7 + a * (81 - v) - shore * 42;
       pixels.data[b + 1] = 176 + v + a * (4 - v * 0.4) - shore * 40;
       pixels.data[b + 2] = 73 + v * 0.6 + a * 50;
@@ -778,8 +951,8 @@
   ctx.putImageData(pixels, 0, 0);
   function shade(x, z, w, h) {
     ctx.save();
-    ctx.translate((x + 24) * 32, (z + 24) * 32);
-    ctx.scale(w * 32, h * 32);
+    ctx.translate((x + 48) * 24, (z + 48) * 24);
+    ctx.scale(w * 24, h * 24);
     let a = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
     a.addColorStop(0, "#2420319c");
     a.addColorStop(1, "#24203100");
@@ -795,8 +968,8 @@
     ctx.fillStyle = i % 2 ? "#fff3b630" : "#5b493c23";
     ctx.beginPath();
     ctx.ellipse(
-      (x + 24) * 32,
-      (z + 24) * 32,
+      (x + 48) * 24,
+      (z + 48) * 24,
       rand() * 4 + 0.5,
       rand() * 1.4,
       -0.25,
@@ -805,28 +978,48 @@
     );
     ctx.fill();
   }
+  for (let j = 0; j < 8; j++)
+    shade(-25 - 3.8 * (j % 3), 5 + Math.floor(j / 3) * 4.44, 2.7, 2.6);
   let map = new T.CanvasTexture(turf);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 8;
+  for (let j = 0; j < 8; j++) {
+    let x = -25 - 3.8 * (j % 3),
+      z = 5 + Math.floor(j / 3) * 4.44;
+    for (let i = 0; i < 9; i++) {
+      let a = i * 2.4;
+      E(
+        world,
+        i % 2 ? green : 0x91ab51,
+        x + 1.35 * sin(a),
+        0.109,
+        z + 1.35 * cos(a),
+        0.091,
+        0.174,
+        0.066,
+      ).rotation.z = 0.53 * cos(a);
+    }
+  }
   const field = new T.MeshStandardMaterial({ map });
   mats[0xa9bb56] = field;
   for (let [l, r] of [
-    [-24, -8],
-    [-4, 24],
+    [-48, -8],
+    [-4, 48],
   ]) {
-    let g = new T.PlaneGeometry(r - l, 48, 80, 128);
+    let g = new T.PlaneGeometry(r - l, 96, 140, 240);
     g.rotateX(-PI / 2);
     g.translate((r + l) / 2, 0, 0);
     let a = g.attributes.position;
     for (let i = 0; i < a.count; i++) {
       let x = a.getX(i),
         z = a.getZ(i);
-      g.attributes.uv.setXY(i, 0.5 + x / 48, 0.5 - z / 48);
+      g.attributes.uv.setXY(i, 0.5 + x / 96, 0.5 - z / 96);
       let bank = abs(x + 6) - 2;
       a.setY(
         i,
         -0.2 * max(0, 1 - bank * 2) +
-          max(0, hypot(x, z) - 16) * (0.106 + 0.09 * sin(x * 0.65 + z * 0.23)),
+          max(0, max(abs(x), abs(z)) - 36) *
+            (0.106 + 0.09 * sin(x * 0.65 + z * 0.23)),
       );
     }
     g.computeVertexNormals();
@@ -843,7 +1036,7 @@
   });
   let water = put(
     S,
-    new T.Mesh(new T.PlaneGeometry(4.6, 48), brook),
+    new T.Mesh(new T.PlaneGeometry(4.6, 96), brook),
     -6,
     -0.145,
     0,
@@ -902,7 +1095,7 @@
   for (let i = 0; i < 8300; i++) {
     let x = rand() * 36 - 18,
       z = rand() * 35 - 18,
-      d = road(x, z),
+      d = hypot(x, z) > 15 ? trail(x, z) : road(x, z),
       bank = abs(x + 6);
     if (
       d < -0.05 ||
@@ -990,17 +1183,67 @@
     body = group(bunny),
     head = group(body, 0, 1.15, 0),
     limbs = [];
-  E(body, 0x82875d, 0, 0.6, 0, 0.355, 0.456, 0.32);
+  const suit = new T.LatheGeometry(
+    [
+      [0.001, 0.205],
+      [0.2, 0.238],
+      [0.31, 0.285],
+      [0.369, 0.38],
+      [0.362, 0.467],
+      [0.297, 0.676],
+      [0.264, 0.845],
+      [0.289, 0.908],
+      [0.22, 0.97],
+      [0.01, 0.99],
+    ].map((a) => new T.Vector2(...a)),
+    48,
+  );
+  shape(body, suit, 0x929779, 0, 0, 0, 1, 1, 0.86);
+  for (let i = 0; i < 13; i++) {
+    let a = (i * 2 * PI) / 13;
+    E(
+      body,
+      0x798564,
+      0.263 * sin(a),
+      0.905,
+      0.221 * cos(a),
+      0.079,
+      0.074,
+      0.074,
+    );
+  }
+  for (let j of [-1, 1]) {
+    E(
+      body,
+      0x546448,
+      j * 0.053,
+      0.716,
+      -0.256,
+      0.059,
+      0.018,
+      0.012,
+    ).rotation.z = j * 0.57;
+    E(
+      body,
+      0x798163,
+      j * 0.207,
+      0.309,
+      -0.151,
+      0.113,
+      0.022,
+      0.018,
+    ).rotation.z = j * 0.19;
+  }
   E(body, 0x606946, 0, 0.92, 0, 0.33, 0.087, 0.29);
   // One continuous, pear-shaped head. Facial markings follow the curved surface.
   const eyes = [];
   function cheek(u, v) {
     let h = sin(v),
-      w = cos(v) * (1 - 0.14 * h + 0.06 * Math.exp(-((h + 0.36) ** 2) / 0.1));
+      w = cos(v) * (1 - 0.21 * h + 0.125 * Math.exp(-((h + 0.36) ** 2) / 0.1));
     return new T.Vector3(
-      0.489 * w * sin(u),
-      0.113 + 0.428 * h,
-      -0.421 * w * cos(u),
+      0.451 * w * sin(u),
+      0.127 + 0.406 * h,
+      -0.388 * w * cos(u),
     );
   }
   function shell(fn, n, m) {
@@ -1052,13 +1295,14 @@
     b.fill();
   }
   const blush = paint((b) => oval(b, 128, 128, 116, 103, "#f59064"));
-  const pupil = paint((b) => {
-    oval(b, 128, 128, 105, 115, "#43251e");
-    oval(b, 127, 118, 94, 103, "#301f1a");
-    oval(b, 132, 195, 49, 22, "#74442b");
-    oval(b, 94, 74, 26, 23, "#fffce4");
-    oval(b, 165, 148, 10, 9, "#ffefcd");
-  });
+  const gaze = (i) =>
+    paint((b) => {
+      oval(b, 128, 128, 117, 114, "#492b21");
+      oval(b, 128, 136, 108, 110, "#fff1ce");
+      oval(b, 128 + i * 28, 142, 59, 82, "#351f19");
+      oval(b, 112 + i * 28, 109, 9, 11, "#fff0cb");
+    });
+  const brows = paint((b) => oval(b, 128, 128, 99, 48, "#613929"));
   const smile = paint((b) => {
     b.lineCap = "round";
     b.lineWidth = 15;
@@ -1071,13 +1315,14 @@
     b.quadraticCurveTo(178, 184, 229, 112);
     b.stroke();
   });
-  mark(0, -0.31, 0.144, 0.114, smile, 0.006);
-  E(head, 0x9f432b, 0, 0.035, -0.432, 0.048, 0.033, 0.029);
+  mark(0, -0.431, 0.137, 0.134, smile, 0.017);
+  E(head, 0xdf542b, 0, 0.04, -0.44, 0.066, 0.066, 0.039);
   for (let i of [-1, 1]) {
-    mark(0.647 * i, -0.185, 0.182, 0.102, blush, 0.005);
-    let eye = mark(0.378 * i, 0.037, 0.126, 0.192, pupil, 0.007);
+    mark(0.63 * i, -0.147, 0.171, 0.156, blush, 0.005);
+    let eye = mark(0.347 * i, -0.012, 0.214, 0.246, gaze(i), 0.012);
+    mark(0.235 * i, 0.4, 0.067, 0.054, brows, 0.008);
     eyes.push({ eye, base: eye.geometry.attributes.position.array.slice() });
-    let ear = group(head, i * 0.172, 0.392, 0);
+    let ear = group(head, i * 0.157, 0.39, 0);
     ear.rotation.z = -i * 0.2;
     let eg = new T.SphereGeometry(1, 36, 32),
       pos = eg.attributes.position,
@@ -1096,18 +1341,18 @@
     }
     eg.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
     eg.computeVertexNormals();
-    let eo = shape(ear, eg, 0xfefefd, 0, 0.309, 0, 0.142, 0.4, 0.1);
+    let eo = shape(ear, eg, 0xfefefd, 0, 0.286, 0, 0.149, 0.373, 0.098);
     eo.material.vertexColors = true;
 
     let leg = group(body, i * 0.169, 0.41, 0),
-      arm = group(body, i * 0.33, 0.87, 0);
+      arm = group(body, i * 0.284, 0.87, 0);
     limbs.push([leg, arm, ear, i]);
-    E(leg, 0x82875d, 0, -0.09, 0, 0.165, 0.201, 0.172);
+    E(leg, 0x929779, 0, -0.09, 0, 0.165, 0.201, 0.172);
     E(leg, milk, 0, -0.285, -0.065, 0.14, 0.125, 0.224);
     E(leg, red, 0, -0.302, -0.219, 0.119, 0.092, 0.099);
-    E(arm, milk, i * 0.046, -0.15, 0, 0.105, 0.217, 0.123);
-    E(arm, red, i * 0.046, -0.323, 0, 0.09, 0.09, 0.084);
-    B(body, wood, i * 0.214, 0.81, 0, 0.088, 0.33, 0.54);
+    E(arm, milk, i * 0.069, -0.15, 0, 0.105, 0.217, 0.123);
+    E(arm, red, i * 0.101, -0.323, 0, 0.09, 0.09, 0.084);
+    E(body, wood, i * 0.247, 0.838, 0.122, 0.045, 0.125, 0.192);
   }
 
   function soft(k, x, y, z, w, h, d) {
@@ -1147,14 +1392,14 @@
       let tuft = E(
         head,
         milk,
-        j * (0.456 - 0.023 * i),
-        0.05 - i * 0.049,
+        j * (0.479 - 0.012 * i),
+        0.065 - i * 0.051,
         0,
-        0.078,
-        0.031,
-        0.057,
+        0.096,
+        0.047,
+        0.102,
       );
-      tuft.rotation.z = j * (0.22 - i * 0.15);
+      tuft.rotation.z = j * (0.31 - i * 0.26);
     }
     for (let i = 0; i < 4; i++)
       E(body, milk, j * 0.035 * i, 0.37 + sin(i) * 0.066, 0.418, 0.059);
@@ -1165,6 +1410,19 @@
       -0.63;
   B(body, 0xc06432, 0, 0.539, 0.472, 0.36, 0.155, 0.065);
   E(body, 0xfeb953, 0, 0.543, 0.51, 0.026);
+  for (let i of [-1, 1]) {
+    for (let j of [-1, 1])
+      E(
+        limbs[(i + 1) / 2][0],
+        0xe46e40,
+        j * 0.057,
+        -0.32,
+        -0.278,
+        0.047,
+        0.052,
+        0.056,
+      );
+  }
   const ink = new T.MeshBasicMaterial({ color: 0x492e22, side: T.BackSide });
   let edges = [];
   bunny.traverse((o) => {
@@ -1172,12 +1430,13 @@
   });
   for (let o of edges) {
     let edge = new T.Mesh(o.geometry, ink);
-    edge.scale.set(...o.scale.toArray().map((n) => 1 + 0.005 / n));
+    edge.scale.set(...o.scale.toArray().map((n) => 1 + 0.009 / n));
     o.add(edge);
   }
   for (let j of [-1, 1]) {
-    E(body, 0xf8b838, j * 0.215, 0.738, -0.286, 0.036);
   }
+  mats[0x929779].emissive.set(0x3b4232);
+  mats[0xdf542b].emissive.set(0x902609);
   const footprint = document.createElement("canvas");
   footprint.width = footprint.height = 128;
   let fc = footprint.getContext("2d"),
@@ -1300,6 +1559,7 @@
                               ? 2
                               : 3,
     days = (k) => (k < 10 ? 2 : 3 + (k % 3) - (season() === fav(k) ? 1 : 0));
+  const appleSlot = 60 + crops.findIndex((a) => a[1] === "Apple");
   let D = {
       en: 0,
       found: [],
@@ -1343,7 +1603,9 @@
   spots.push(
     [-12, -3.8, "shop"],
     [8.9, -4.66, "store"],
-    [4.16, -5.36, "sleep"],
+    [4.16, -5.36, "home"],
+    [1, -29, "mill"],
+    [28, 0, "flowers"],
   );
   spots.push([-2.7, 6.7, "pick"]);
   function bloom(parent, x, y, z, k, r, angle) {
@@ -1371,7 +1633,9 @@
     E(flower, 0x9e591c, 0, 0, 0.145 * r, 0.33 * r, 0.33 * r, 0.221 * r);
     E(flower, green, 0, 0, -0.066 * r, 0.39 * r, 0.39 * r, 0.169 * r);
   }
-  const petalGeo = new T.SphereGeometry(1, 10, 7);
+
+  for (let i = 0; i < 8; i++)
+    spots.push([-25 - 3.8 * (i % 3), 5 + Math.floor(i / 3) * 4.44, "orchard"]);
   function grow() {
     beds.forEach((p, i) => {
       p.clear();
@@ -1614,6 +1878,14 @@
   world.traverse((o) => {
     if (!o.isMesh) return;
     let id = o.geometry.id + "-" + o.material.id;
+    if (
+      o.geometry === foliage ||
+      o.geometry === twig ||
+      o.geometry === petalGeo
+    ) {
+      const [x, , z] = o.matrixWorld.elements.slice(12);
+      id += ":" + Math.floor(x / 15) + ":" + Math.floor(z / 15);
+    }
     if (!batches.has(id)) batches.set(id, []);
     batches.get(id).push(o);
   });
@@ -1711,7 +1983,7 @@
   function styleHome() {
     lanterns.visible = D.owned.includes(0);
     bench.visible = D.owned.includes(1);
-    mats[0x82875d].color.set(D.blue ? 0x447890 : 0x82875d);
+    mats[0x929779].color.set(D.blue ? 0x447890 : 0x929779);
   }
   function furnish(j) {
     if (!D.owned.includes(j)) {
@@ -1762,6 +2034,20 @@
   styleHome();
 
   function label(n) {
+    let names = {
+      home: ["进屋", "Enter cottage"],
+      outside: ["出门", "Go outside"],
+      hearth: fireOn
+        ? ["熄灭壁炉", "Put out fire"]
+        : ["点燃壁炉", "Light fire"],
+      wardrobe: ["换装", "Change outfit"],
+      help: ["读手记", "Read journal"],
+      mill: ["苹果换种子", "Trade an apple"],
+      orchard: ["摘苹果", "Pick apples"],
+      flowers: ["采花", "Pick daisies"],
+    };
+    if (names[n]) return tr(...names[n]);
+
     if (n === "goods") return tr("家园杂货", "Home goods");
 
     if (n === "pick") return tr("采蘑菇", "Gather mushrooms");
@@ -1840,8 +2126,8 @@
     if (m === "help") {
       panel.innerHTML +=
         tr(
-          "过左边的木桥，到黄棚下购买种子或出售收成。右侧菜地有 8 块田，走到田里按 E 或点互动按钮。<p>播种后浇水，在木屋门口睡到明天。按种子标注的天数重复。每季 14 天，雨雪自动浇水。走到溪流两岸或桥上抛竿，浮漂下沉时按 E 或点提竿，走开取消。树下可以采菇。漏浇只暂停生长。木屋右侧的箱子可以存取物品。</p>WASD / 方向键移动，Shift 跑，拖动转向，滚轮缩放。手机用左下摇杆。",
-          "Cross the bridge to buy seeds or sell produce under the yellow awning. Walk onto a plot and press E or tap the prompt.<p>Plant, water and sleep at the cottage door. Repeat for the days on the packet. Seasons last 14 days. Rain and snow water crops. Cast from either bank or the bridge. When the float dips press E or tap Reel in. Walk away to cancel. Dry crops wait. Store items in the chest right of the house.</p>WASD / arrows to move, Shift to run, drag to look, scroll to zoom. Use the stick on touch screens.",
+          "沿环路向北到风车，向西去苹果园，向东有花田。<p>过左边的木桥，到黄棚下购买种子或出售收成。右侧菜地有 8 块田，走到田里按 E 或点互动按钮。<p>播种后浇水，进屋后到左边的床旁睡到明天。按种子标注的天数重复。每季 14 天，雨雪自动浇水。走到溪流两岸或桥上抛竿，浮漂下沉时按 E 或点提竿，走开取消。树下可以采菇。漏浇只暂停生长。木屋右侧的箱子可以存取物品。</p>WASD / 方向键移动，Shift 跑，拖动转向，滚轮缩放。手机用左下摇杆。",
+          "North · Windmill | West · Orchard | East · Flowers<p>Cross the bridge to buy seeds or sell produce under the yellow awning. Walk onto a plot and press E or tap the prompt.<p>Plant, water and sleep at the bed inside the cottage. Repeat for the days on the packet. Seasons last 14 days. Rain and snow water crops. Cast from either bank or the bridge. When the float dips press E or tap Reel in. Walk away to cancel. Dry crops wait. Store items in the chest right of the house.</p>WASD / arrows to move, Shift to run, drag to look, scroll to zoom. Use the stick on touch screens.",
         ) +
         "<p>" +
         (!durable
@@ -2069,18 +2355,19 @@
   rig.visible = false;
   function bank(p) {
     let d = abs(p.x + 6),
-      z = abs(p.z - 1);
+      center = p.z > 15 ? 28.4 : p.z < -14 ? -28.4 : 1,
+      z = abs(p.z - center);
     if (d >= 2.1 && d <= 3.48 && z > 1.43)
       return new V(
         -6.1 + 0.15 * sin(p.z),
         -0.14,
-        p.z + Math.sign(p.z - 1) * 0.46,
+        p.z + Math.sign(p.z - center) * 0.46,
       );
     if (d <= 3.48 && z <= 1.44)
       return new V(
         -6 + Math.sign(p.x + 6) * min(1.15, d),
         -0.14,
-        p.z + (p.z >= 1 ? 3 : -3),
+        p.z + (p.z >= center ? 3 : -3),
       );
     return null;
   }
@@ -2162,7 +2449,7 @@
       arm.rotation.x = 1.13 + lift;
       arm.rotation.z = i > 0 ? -0.4 : 0.28;
     }
-    let hand = limbs[1][1].localToWorld(new V(0.046, -0.32, 0));
+    let hand = limbs[1][1].localToWorld(new V(0.101, -0.32, 0));
     pole.position.copy(hand);
     let a =
       0.27 +
@@ -2206,6 +2493,60 @@
 
   function act() {
     if (mode || near === null) return;
+    if (near === "home" || near === "outside") {
+      enterHouse();
+      return;
+    }
+    if (near === "hearth") {
+      fireOn = !fireOn;
+      return;
+    }
+    if (near === "wardrobe") {
+      if (D.owned.includes(2)) {
+        D.blue = !D.blue;
+        styleHome();
+        update();
+      } else toast(tr("去商店杂货区购买新衣服", "Find outfits at the shop"));
+      return;
+    }
+    if (near === "mill") {
+      if (D.inv[appleSlot] < 1)
+        return toast(
+          tr(
+            "带一个苹果来换 5 包随机种子",
+            "Bring an apple for 5 mystery seeds",
+          ),
+        );
+      let j = (D.day * 17) % 60;
+      if (full(j) && D.inv[appleSlot] > 1)
+        return toast(tr("背包已满", "Bag full"));
+      D.inv[appleSlot]--;
+      D.inv[j] += 5;
+      toast(crops[j][D.en] + tr("种子 ×5", " seeds ×5"));
+      update();
+      return;
+    }
+    if (near === "orchard") {
+      if (D.appleDay === D.day)
+        return toast(tr("明天再来", "Come back tomorrow"));
+      if (full(appleSlot)) return toast(tr("背包已满", "Bag full"));
+      D.appleDay = D.day;
+      D.inv[appleSlot] += 3;
+      bend = 1;
+      toast(tr("苹果 ×3", "Apples ×3"));
+      update();
+      return;
+    }
+    if (near === "flowers") {
+      if (D.flowerDay === D.day)
+        return toast(tr("明天再来", "Come back tomorrow"));
+      if (full(66)) return toast(tr("背包已满", "Bag full"));
+      D.flowerDay = D.day;
+      D.inv[66] += 3;
+      toast(tr("雏菊 ×3", "Daisies ×3"));
+      update();
+      return;
+    }
     if (trip || near === "fish") return cast();
     if (near === "pick") {
       let j = 120;
@@ -2257,7 +2598,9 @@
           ? { k: d.k, age: 1, need: 2, wet: wetDay() }
           : null;
       } else if (d.wet)
-        return toast(tr("去木屋门前睡一觉", "Sleep at the cottage door"));
+        return toast(
+          tr("进屋到床边睡一觉", "Sleep at the bed inside the cottage"),
+        );
       else {
         d.wet = true;
         watering = 1;
@@ -2306,7 +2649,7 @@
   };
   c.onpointerdown = (e) => c.setPointerCapture(e.pointerId);
   c.onpointermove = (e) => {
-    if (c.hasPointerCapture(e.pointerId)) {
+    if (!inside && c.hasPointerCapture(e.pointerId)) {
       yaw -= e.movementX * 0.006;
       pitch = max(0.13, min(1.25, pitch + e.movementY * 0.005));
     }
@@ -2331,10 +2674,17 @@
     dot.style.transform = "";
   };
   function free(x, z) {
+    if (inside)
+      return (
+        abs(x) < 4.58 &&
+        abs(z) < 3.62 &&
+        !roomWalls.some(([a, b, w, h]) => abs(x - a) < w && abs(z - b) < h)
+      );
+
     return (
-      abs(x) < 17 &&
-      abs(z) < 16 &&
-      (abs(x + 6) > 2.45 || abs(z - 1) < 1.05) &&
+      abs(x) < 36 &&
+      abs(z) < 36 &&
+      (abs(x + 6) > 2.45 || abs(z - 1) < 1.05 || abs(abs(z) - 28.4) < 1.13) &&
       !walls.some(([a, b, w, h]) => abs(x - a) < w && abs(z - b) < h)
     );
   }
@@ -2476,7 +2826,11 @@
       .set([0xffffff, 0xdfffbe, 0xff9a57, 0xeafaff][season()])
       .multiplyScalar(0.35 + 0.65 * light);
     sun.intensity = (wetDay() ? 1 : 2.05) * light;
-    S.children[0].intensity = 0.62 + 0.84 * light;
+    S.children[0].intensity = 0.52 + 0.76 * light;
+    sun.position.set(bunny.position.x - 14, 20, bunny.position.z + 9);
+    sun.target.position.set(bunny.position.x, 0, bunny.position.z);
+    sun.target.updateMatrixWorld();
+
     S.background
       .set(wetDay() ? 0x99aab9 : 0x87b6cb)
       .multiplyScalar(0.25 + 0.75 * light);
@@ -2491,6 +2845,393 @@
       }
       rainGeo.attributes.position.needsUpdate = true;
     }
+  }
+  // The cottage is a separate cutaway stage with its own lights and collision map.
+  const room = new T.Scene(),
+    interior = group(room);
+  let inside = false,
+    fireOn = true;
+  room.background = new T.Color(0x33232a);
+  const roomWalls = [
+    [-3.58, -2.16, 1.45, 2.15],
+    [0, -3.46, 1.87, 1.05],
+    [3.72, -3.4, 1.51, 1.08],
+    [4.22, 0.02, 0.92, 1.32],
+    [-3.97, 2.6, 1.23, 0.96],
+    [0.35, 0.04, 1.31, 1.26],
+    [3.85, 2.75, 1.23, 0.86],
+  ];
+  const roomSpots = [
+    [0, 3.7, "outside"],
+    [-2.12, -1.75, "sleep"],
+    [0, -2.1, "hearth"],
+    [3.34, -2.1, "help"],
+    [-2.55, 2.63, "store"],
+    [2.78, 2.71, "wardrobe"],
+  ];
+  function plank(x, y, z, w, h, d, k = wood) {
+    return B(interior, k, x, y, z, w, h, d);
+  }
+  function settle(x, z, w, d) {
+    let o = put(
+      interior,
+      new T.Mesh(new T.PlaneGeometry(w, d), contact.material),
+      x,
+      0.022,
+      z,
+    );
+    o.rotation.x = -PI / 2;
+  }
+  for (let [x, z, w, d] of roomWalls) settle(x, z, 3 * w, 3 * d);
+  for (let i = 0; i < 16; i++)
+    for (let j = 0; j < 4; j++) {
+      let w = 2.5,
+        x = -3.75 + j * w,
+        z = -3.75 + 0.5 * i;
+      plank(
+        x,
+        -0.077,
+        z,
+        w - 0.014,
+        0.15,
+        0.49,
+        [0xb57346, 0xbc8054, 0xab693e][(j + i * 5) % 3],
+      );
+      for (let k = 0; k < 3; k++)
+        plank(
+          x + 0.34 * sin(i * 7 + j + k),
+          0.001,
+          z + 0.12 * k - 0.13,
+          1 + 0.47 * cos(i + k),
+          0.003,
+          0.008,
+          0x965a39,
+        );
+    }
+  plank(0, -0.28, 0, 10.45, 0.35, 8.46, dark);
+  plank(0, 2, -4.09, 10.2, 4, 0.18, 0xffda9c);
+  for (let side of [-1, 1]) {
+    plank(5.09 * side, 1.99, 0, 0.18, 4, 8.32, 0xf4c38c);
+    plank(5.09 * side, 4, 0, 0.28, 0.22, 8.44, dark);
+    for (let z of [-4, 0, 4]) plank(side * 5, 2, z, 0.24, 4.15, 0.24, dark);
+    for (let i = 0; i < 20; i++)
+      plank(side * 4.977, 0.43, i * 0.4 - 3.8, 0.084, 0.86, 0.388, 0x865136);
+    plank(side * 4.96, 0.9, 0, 0.16, 0.1, 8, dark);
+  }
+  for (let i = 0; i < 25; i++)
+    plank(i * 0.4 - 4.8, 0.43, -3.95, 0.387, 0.86, 0.08, 0x925939);
+  plank(0, 0.91, -3.93, 10, 0.11, 0.14);
+  plank(0, 3.95, -4, 10.4, 0.26, 0.37, dark);
+  for (let x of [-1.84, 1.84]) plank(x, 2, -3.95, 0.18, 4, 0.16);
+  for (let x of [-3.49, 3.5]) {
+    plank(x, 2.48, -3.94, 2.23, 2.03, 0.17, dark);
+    for (let a of [-1, 1])
+      for (let b of [-1, 1])
+        plank(
+          x + 0.508 * a,
+          2.48 + 0.45 * b,
+          -3.83,
+          0.927,
+          0.815,
+          0.09,
+          0xffe998,
+        );
+    plank(x, 1.42, -3.77, 2.48, 0.14, 0.5);
+    for (let a of [-1, 1])
+      for (let j = 0; j < 4; j++)
+        E(
+          interior,
+          j % 2 ? 0x507b68 : 0x628b72,
+          x + a * (1.15 - 0.102 * j),
+          2.52,
+          -3.62,
+          0.099,
+          1.14,
+          0.128,
+        );
+  }
+  mats[0xffe998].emissive.set(0xffcf75);
+  const quilt = 0x598374;
+  plank(-3.55, 0.36, -1.99, 2.13, 0.48, 3.42);
+  plank(-3.55, 0.69, -2, 2.08, 0.33, 3.31, milk);
+  plank(-3.55, 0.88, -1.58, 2.18, 0.19, 2.57, quilt);
+  for (let z of [-0.7, -0.82, -2.51])
+    plank(-3.55, 0.98, z, 2.19, 0.022, 0.06, 0xf5ce86);
+  for (let x of [-4.49, -2.61])
+    for (let z of [-3.63, -0.31]) {
+      L(interior, wood, x, 0.56, z, 0.108, 1.14);
+      E(interior, wood, x, 1.16, z, 0.149);
+    }
+  E(interior, milk, -3.55, 0.928, -3.15, 0.79, 0.218, 0.418);
+  plank(-3.55, 1, -3.65, 1.94, 0.47, 0.11);
+  for (let i = 0; i < 8; i++)
+    E(
+      interior,
+      milk,
+      -3.55 + 0.19 * sin(i * 0.785),
+      0.991,
+      -1.58 + 0.19 * cos(i * 0.785),
+      0.102,
+      0.024,
+      0.102,
+    );
+  E(interior, brass, -3.55, 1, -1.58, 0.117, 0.03, 0.117);
+  // Stone fireplace, logs, and separate flame volumes.
+  plank(0, 2.56, -3.78, 1.74, 2.8, 0.55, 0xb16b4b);
+  plank(0, 0.88, -3.62, 2.72, 1.78, 0.58, 0x372322);
+  for (let side of [-1, 1])
+    for (let i = 0; i < 5; i++)
+      plank(
+        1.11 * side,
+        0.16 + 0.328 * i,
+        -3.37,
+        0.532,
+        0.313,
+        0.96,
+        i % 2 ? 0xa28a76 : 0x927562,
+      );
+  plank(0, 1.77, -3.42, 2.91, 0.33, 1.02, 0xa18a70);
+  plank(0, 2, -3.4, 3.23, 0.19, 1.16, dark);
+  plank(0, 0.092, -3.24, 3.11, 0.18, 1.15, 0xa38668);
+  for (let i = -1; i <= 1; i++)
+    L(interior, dark, 0, 0.34, -3.11 + 0.13 * i, 0.144, 1.47).rotation.z =
+      1.57 + i * 0.19;
+  const flames = group(interior, 0, 0.34, -3.08);
+  for (let i = -3; i <= 3; i++)
+    E(
+      flames,
+      i % 2 ? 0xff8c10 : 0xffd141,
+      i * 0.166,
+      0.26,
+      0.09 * sin(i),
+      0.143,
+      0.36,
+      0.14,
+    );
+  mats[0xff8c10].emissive.set(0xff4f08);
+  mats[0xffd141].emissive.set(0xffbd36);
+  const glow = put(room, new T.PointLight(0xff7929, 8, 6), 0, 1, -2.36);
+  for (let i = 0; i < 4; i++)
+    L(
+      interior,
+      [dark, brass, milk, 0xd59955][i],
+      0,
+      2.94,
+      -3.39,
+      0.53 - i * 0.05,
+      0.081,
+    ).rotation.x = PI / 2;
+  for (let a of [-0.78, 0.97])
+    plank(
+      0.12 * sin(a),
+      2.94 + 0.12 * cos(a),
+      -3.185,
+      0.043,
+      0.303,
+      0.05,
+      dark,
+    ).rotation.z = -a;
+  function pot(x, y, z) {
+    L(interior, 0xa85234, x, y + 0.18, z, 0.235, 0.36);
+    L(interior, 0xd98654, x, y + 0.34, z, 0.263, 0.086);
+    for (let i = 0; i < 11; i++) {
+      let a = i * 2.4;
+      E(
+        interior,
+        i % 2 ? green : 0x558058,
+        x + 0.17 * sin(a),
+        y + 0.54 + 0.08 * cos(i),
+        z + 0.14 * cos(a),
+        0.093,
+        0.255,
+        0.121,
+      ).rotation.z = -sin(a) * 0.93;
+    }
+  }
+  pot(1.14, 2.09, -3.4);
+  pot(-1.9, 0, -3.24);
+  pot(4.35, 0, 1.54);
+  const books = [quilt, 0xb55133, 0x456378, 0xe7a342, milk];
+  for (let y of [0.28, 0.87, 1.44]) plank(3.63, y, -3.39, 2.33, 0.103, 0.79);
+  for (let x of [2.5, 4.76]) plank(x, 0.76, -3.39, 0.12, 1.5, 0.82);
+  for (let i = 0; i < 13; i++)
+    for (let j = 0; j < 2; j++)
+      plank(
+        2.66 + i * 0.16,
+        0.53 + j * 0.59,
+        -3.31,
+        0.14,
+        0.407 + 0.061 * cos(i + j),
+        0.46,
+        books[(i + j) % 5],
+      );
+  pot(4.21, 1.5, -3.31);
+  for (let i = 0; i < 3; i++)
+    L(interior, books[2 + i], 3.03, 1.58 + i * 0.122, -3.35, 0.235, 0.115);
+  // Reading nook, circular braided rug and tea setting
+  for (let i = 0; i < 7; i++)
+    L(
+      interior,
+      [0x693523, 0xa2442a, 0xf1af60, 0xa2442a, 0xefd6a1, 0x934027, 0xb95d38][i],
+      0.27,
+      0.017 + i * 0.004,
+      0.42,
+      2.24 - i * 0.093,
+      0.015,
+    );
+  for (let i = 0; i < 28; i++)
+    plank(
+      0.27 + 1.95 * sin(i * 0.2244),
+      0.054,
+      0.42 + 1.95 * cos(i * 0.2244),
+      0.108,
+      0.012,
+      0.11,
+      milk,
+    ).rotation.y = 0.785 + i * 0.2244;
+  L(interior, wood, 0.35, 0.44, 0.04, 0.22, 0.76);
+  L(interior, dark, 0.35, 0.75, 0.04, 1, 0.125);
+  L(interior, 0xcf8a53, 0.35, 0.831, 0.04, 0.97, 0.058);
+  E(interior, quilt, 0.26, 1.061, 0, 0.257, 0.221, 0.215);
+  L(interior, wood, 0.26, 1.263, 0, 0.12, 0.09);
+  L(interior, quilt, 0.49, 1.15, 0, 0.072, 0.33).rotation.z = -0.92;
+  for (let x of [-0.21, 0.87]) {
+    L(interior, milk, x, 0.894, 0.26, 0.17, 0.04);
+    L(interior, milk, x, 0.992, 0.26, 0.105, 0.18);
+    L(interior, wood, x, 1.083, 0.26, 0.081, 0.01);
+  }
+  plank(4.28, 0.34, 0, 1.37, 0.61, 2.24, quilt);
+  plank(4.79, 0.85, 0, 0.31, 1.24, 2.3, quilt);
+  for (let j of [-1, 1]) {
+    plank(4.25, 0.7, j, 1.35, 0.63, 0.24, quilt);
+    E(interior, 0xffd49a, 4.2, 0.72, j * 0.44, 0.57, 0.178, 0.42);
+    E(
+      interior,
+      j > 0 ? 0xd17048 : quilt,
+      4.45,
+      1.05,
+      j * 0.45,
+      0.21,
+      0.393,
+      0.381,
+    );
+  }
+  plank(-3.96, 0.45, 2.62, 1.63, 0.9, 1);
+  E(interior, wood, -3.96, 0.89, 2.62, 0.833, 0.26, 0.502);
+  plank(-3.96, 0.81, 3.138, 0.21, 0.24, 0.063, brass);
+  plank(3.85, 1.09, 2.78, 1.71, 2.18, 1.02, dark);
+  for (let j of [-1, 1]) {
+    plank(3.85 + j * 0.41, 1.14, 3.31, 0.766, 1.93, 0.078, wood);
+    E(interior, brass, 3.85 + j * 0.13, 1.11, 3.385, 0.067);
+  }
+  plank(3.85, 2.2, 2.78, 1.9, 0.161, 1.17);
+  plank(0, 0.025, 3.51, 2, 0.036, 0.87, quilt);
+  for (let i of [-1, 1]) plank(i * 0.84, 0.048, 3.51, 0.054, 0.014, 0.86, milk);
+  for (let i of [-1, 1])
+    plank(0.094 * i, 0.054, 3.56, 0.067, 0.02, 0.31, milk).rotation.y =
+      i < 0 ? 0.71 : -0.71;
+  for (let [x, z] of [
+    [-3.96, 2.62],
+    [3.85, 2.78],
+  ]) {
+    for (let j of [-1, 1]) {
+      plank(x + 0.57 * j, 0.48, z + 0.512, 0.063, 0.91, 0.045, dark);
+      plank(x + 0.57 * j, 0.48, z - 0.513, 0.063, 0.91, 0.045, dark);
+    }
+  }
+  for (let side of [-1, 1]) {
+    plank(side * 4.88, 2.25, -1.67, 0.12, 1.53, 1.28, wood);
+    plank(side * 4.79, 2.25, -1.67, 0.08, 1.36, 1.11, milk);
+    for (let i = 0; i < 7; i++)
+      E(
+        interior,
+        side === 1 ? 0xce6341 : brass,
+        side * 4.73,
+        2.32 + 0.222 * sin(i * 0.898),
+        -1.67 + 0.222 * cos(i * 0.898),
+        0.043,
+        0.107,
+        0.107,
+      );
+    E(interior, dark, side * 4.715, 2.32, -1.67, 0.057, 0.14, 0.14);
+    plank(side * 4.72, 1.876, -1.67, 0.044, 0.398, 0.035, green);
+  }
+  room.add(new T.HemisphereLight(0xfff2d5, 0xf8c4a0, 1.27));
+  const daylight = put(room, new T.DirectionalLight(0xffe3b5, 1.95), -3, 8, 4);
+  daylight.castShadow = true;
+  daylight.shadow.mapSize.set(1024, 1024);
+  Object.assign(daylight.shadow.camera, {
+    left: -8,
+    right: 8,
+    top: 8,
+    bottom: -8,
+  });
+  daylight.shadow.normalBias = 0.022;
+  put(room, new T.PointLight(0xffdf93, 5, 5), -3, 2.7, -2.93);
+  function enterHouse() {
+    c.animate([{ filter: "brightness(.15)" }, { filter: "brightness(1)" }], {
+      duration: 470,
+      easing: "ease-out",
+    });
+    inside = !inside;
+    keys = {};
+    joy = [0, 0];
+    near = null;
+    returning = null;
+    use.hidden = true;
+    (inside ? room : S).add(bunny);
+    bunny.position.set(inside ? 0 : 4.16, 0, inside ? 2.19 : -4.67);
+    bunny.rotation.y = inside ? 0 : PI;
+    note.hidden = true;
+  }
+  function roomFrame(t, p) {
+    daylight.intensity = wetDay() ? 1.1 : 1.87;
+    glow.intensity = fireOn ? 8 + 0.65 * sin(t * 0.009) : 0;
+    flames.visible = fireOn;
+    flames.children.forEach(
+      (o, i) => (o.scale.y = 0.4 + 0.161 * cos(i * 4 + t * 0.007)),
+    );
+    let narrow = C.aspect < 1;
+    C.position.set(
+      p.x * (narrow ? 0.77 : 0.29),
+      narrow ? 8.9 : 7.3,
+      10.75 + p.z * (narrow ? 0.88 : 0.37),
+    );
+    C.lookAt(p.x * (narrow ? 0.77 : 0.29), 1.06, p.z * (narrow ? 0.88 : 0.44));
+    if (!mode) {
+      near = null;
+      let closest = 1.42;
+      for (let [x, z, k] of roomSpots) {
+        let d = hypot(p.x - x, p.z - z);
+        if (d < closest) {
+          closest = d;
+          near = k;
+        }
+      }
+      use.hidden = !near;
+      if (near) use.textContent = "E · " + label(near);
+    }
+    R.render(room, C);
+  }
+
+  const compass = document.createElement("span");
+  compass.style.cssText =
+    "position:fixed;left:50%;top:4%;transform:translateX(-50%);font-size:13px;pointer-events:none;background:#352719a8;color:#fff6db;padding:6px 13px;border-radius:20px";
+  document.body.append(compass);
+  function positionName(p) {
+    let a = inside
+      ? tr("小屋", "Home")
+      : p.z < -20
+        ? tr("风车原野", "Windmill meadow")
+        : p.x < -19
+          ? tr("苹果林", "Orchard")
+          : p.x > 20
+            ? tr("花田", "Flower fields")
+            : p.z > 19
+              ? tr("南溪", "South brook")
+              : "";
+    compass.hidden = !!mode || !a || innerWidth < 680;
+    if (compass.textContent !== a) compass.textContent = a;
   }
   function frame(t) {
     if (!cover.hidden) {
@@ -2511,7 +3252,7 @@
       l = hypot(u, v);
     if (l > 0.1 && !mode) {
       stopCast();
-      let a = yaw + Math.atan2(-u, -v),
+      let a = (inside ? 0 : yaw) + Math.atan2(-u, -v),
         s = dt * (keys.ShiftLeft ? 6 : 3.6) * min(l, 1),
         x = p.x - s * sin(a),
         z = p.z - s * cos(a);
@@ -2527,6 +3268,7 @@
         ? 0.07 + 0.32 * cos(((p.x + 6) * PI) / 5.1)
         : 0;
     if (p.x > 2.78 && p.x < 8.78 && p.z > 0.2 && p.z < 3.5) p.y = 0.136;
+    positionName(p);
     bend = max(0, bend - dt * 1.9);
     watering = max(0, watering - dt * 1.9);
     can.visible = watering > 0;
@@ -2537,7 +3279,7 @@
       let a = eye.geometry.attributes.position,
         k = 1 - 0.94 * Math.exp(-Math.pow((((t + 850) % 3650) - 1825) / 72, 2));
       for (let j = 0; j < a.count; j++)
-        a.setY(j, 0.129 + (base[j * 3 + 1] - 0.129) * k);
+        a.setY(j, 0.124 + (base[j * 3 + 1] - 0.124) * k);
       a.needsUpdate = true;
     }
     head.rotation.z = 0.044 * sin(t * 0.002);
@@ -2552,6 +3294,15 @@
     head.rotation.x = 0;
     for (let [, arm] of limbs) arm.rotation.z = 0;
     fishing(dt, p);
+    if (inside) {
+      weather(dt, t, p);
+      roomFrame(t, p);
+      requestAnimationFrame(frame);
+      return;
+    }
+    sails.rotation.z = t * 0.00023;
+    apples.visible = D.appleDay !== D.day;
+    if (abs(p.x + 6) < 2.55 && abs(abs(p.z) - 28.4) < 1.21) p.y = 0.08;
     let target = p.clone();
     target.y += 1.46;
     let r = zoom;
