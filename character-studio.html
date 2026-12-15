@@ -74,7 +74,7 @@
       cursor: grab;
     }
     aside {
-      padding: 28px 24px;
+      padding: 18px 20px;
       overflow: auto;
     }
     h2 {
@@ -83,7 +83,7 @@
     }
     h3 {
       font-size: 13px;
-      margin: 20px 0 9px;
+      margin: 12px 0 6px;
       color: #786851;
     }
     section {
@@ -122,7 +122,7 @@
       background: #262117bc;
     }
     aside button {
-      padding: 8px 13px;
+      padding: 7px 10px;
     }
     p {
       font-size: 12px;
@@ -165,9 +165,11 @@
       <footer></footer>
     </article>
     <aside>
-      <small>01　/　RABBIT</small>
+      <small>V2　/　RABBIT</small>
       <h2 data-t="苔溪小兔|Meadow rabbit"></h2>
       <img src="assets/rabbit-sheet.webp" alt="角色原画" tabindex="0" />
+      <h3 data-t="表情|Expression"></h3>
+      <section id="moods"></section>
       <h3 data-t="随身装扮|Wardrobe"></h3>
       <section></section>
       <h3 data-t="光线|Lighting"></h3>
@@ -199,9 +201,9 @@
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
-    let key = new T.DirectionalLight(0xffebd3, 1.93),
+    let key = new T.DirectionalLight(0xffebd3, 1.69),
       sky = new T.HemisphereLight(0xfff8ec, 0xffdfc9, 1.76),
-      rim = new T.DirectionalLight(0xffefc3, 2.6);
+      rim = new T.DirectionalLight(0xffefc3, 1.85);
     key.position.set(-4, 7, 5);
     rim.position.set(3, 4, -4);
     key.castShadow = true;
@@ -264,7 +266,7 @@
         Math.min(0.06, (ms - prev) / 1000) *
         { idle: 0.32, walk: 1.12, run: 1.67, plant: 0.54 }[mode];
       prev = ms;
-      rabbit.pose(time, mode);
+      rabbit.pose(time, mode, ms / 1000);
       let w = canvas.clientWidth,
         h = canvas.clientHeight;
       if (
@@ -321,8 +323,8 @@
       -1,
       (i) => {
         yaw = [0, 1.57, Math.PI, 0.21][i];
-        target = i === 3 ? 2.85 : 2.13;
-        zoom = i === 3 ? 2.16 : 1;
+        target = i === 3 ? 2.68 : 2.09;
+        zoom = i === 3 ? 2.02 : 1;
         pitch = 0.035;
       },
     );
@@ -332,13 +334,19 @@
       0,
       (i) => (mode = ["idle", "walk", "run", "plant"][i]),
     );
-    let [a, b, c] = document.querySelectorAll("section");
+    let [moods, a, b, c] = document.querySelectorAll("section");
+    buttons(
+      moods,
+      ["自然|Calm", "好奇|Curious", "开心|Happy", "困倦|Sleepy"],
+      0,
+      (i) => rabbit.expression(i),
+    );
     buttons(a, ["鼠尾草|Sage", "雾蓝|Blue"], 0, (i) => rabbit.blue(i));
     buttons(a, ["背包|Pack"], null, (_, on) => rabbit.pack(on))[0].ariaPressed =
       "true";
     buttons(b, ["晴日|Day", "黄昏|Dusk", "阴天|Cloud"], 0, (i) => {
       key.color.setHex([0xffebd3, 0xffb16b, 0xf3faff][i]);
-      key.intensity = [1.93, 1.87, 0.75][i];
+      key.intensity = [1.69, 1.87, 0.75][i];
       sky.color.setHex([0xfff8ec, 0xc6bbef, 0xd2ebff][i]);
       $("article").style.backgroundColor = ["#e9ddc5", "#edb58c", "#cadadf"][i];
       $("article").style.backgroundImage =

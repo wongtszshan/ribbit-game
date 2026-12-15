@@ -56,7 +56,7 @@ function createRabbit() {
     return o;
   }
   function oval(p, m, x, y, z, a, b, c, r = 0) {
-    let o = mesh(p, new T.SphereGeometry(1, 24, 16), m, x, y, z);
+    let o = mesh(p, new T.SphereGeometry(1, 18, 12), m, x, y, z);
     o.scale.set(a, b, c);
     o.rotation.z = r;
     return o;
@@ -83,7 +83,7 @@ function createRabbit() {
       joints = [],
       weights = [],
       h = rows.at(-1)[0] - rows[0][0],
-      steps = 32;
+      steps = m.map === face ? 80 : 32;
     for (let j = 0; j <= steps; j++) {
       let { x: y, y: w, z: d } = path.getPoint(j / steps),
         v = (y - rows[0][0]) / h;
@@ -91,7 +91,41 @@ function createRabbit() {
         let a = (i / n - 0.5) * 2 * pi,
           k = pos.length / 3,
           l = shade(v, a);
-        pos.push(w * Math.sin(a), y, d * Math.cos(a));
+        let x = w * Math.sin(a),
+          z = d * Math.cos(a);
+        const bell = (x, width) => Math.exp(-((x / width) ** 2));
+        if (m.map === face) {
+          // Sculpt paired cheeks, muzzle and shallow raised eye surfaces.
+          const u = Math.abs(a);
+          z +=
+            0.071 * bell(u, 0.32) * bell(v - 0.306, 0.135) +
+            0.045 * bell(u - 0.79, 0.36) * bell(v - 0.304, 0.124);
+          z +=
+            0.036 *
+            Math.max(
+              0,
+              1 - ((u - 0.408) / 0.259) ** 2 - ((v - 0.412) / 0.161) ** 2,
+            ) **
+              1.4;
+          let fringe = bell(u - 1.6, 0.25);
+          x +=
+            Math.sign(a) *
+            fringe *
+            (0.044 * bell(v - 0.368, 0.026) +
+              0.079 * bell(v - 0.285, 0.037) +
+              0.047 * bell(v - 0.207, 0.033));
+        }
+        if (p.name.startsWith("Ear")) {
+          x += (p.name.endsWith("L") ? -1 : 1) * 0.066 * Math.sin(v * pi);
+          z += 0.063 * v ** 4 - 0.098 * bell(a, 0.64) * Math.sin(v * pi) ** 1.2;
+          l *= 1 - 0.25 * bell(a, 0.51) * Math.sin(v * pi);
+        }
+        if (p.name === "Spine") {
+          const pleat = 0.018 * Math.cos(10 * a) * bell(v - 0.16, 0.145);
+          x += pleat * Math.sin(a);
+          z += pleat * Math.cos(a);
+        }
+        pos.push(x, y, z);
         uv.push(i / n, v);
         colors.push(l, l, l);
         if (child) {
@@ -144,50 +178,76 @@ function createRabbit() {
   }
   let faceCtx,
     face = map(2048, 768, (c) => (faceCtx = c));
+  let mood = 0;
   function paint(blink) {
     let c = faceCtx;
     c.fillStyle = "#ffefd1";
     c.fillRect(0, 0, 2048, 768);
+    function arc(x, y, bx, by, ex, ey, w) {
+      c.lineCap = "round";
+      c.strokeStyle = "#492922";
+      c.lineWidth = w;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.quadraticCurveTo(bx, by, ex, ey);
+      c.stroke();
+    }
     for (let s of [-1, 1]) {
-      let x = 1024 + s * 129;
-      dot(c, "#ed8261", 1024 + s * 247, 519, 70, 66);
-      dot(c, "#613527", 1024 + s * 104, 279, 22, 7, s * 0.45);
-      if (blink) {
-        dot(c, "#46251c", x, 468, 60, 9);
+      let x = 1024 + s * 133,
+        b = 1024 + s * 257;
+      c.save();
+      c.translate(b, 519);
+      c.scale(1, 0.74);
+      let blush = c.createRadialGradient(0, 0, 18, 0, 0, 88);
+      blush.addColorStop(0, "#ed7853");
+      blush.addColorStop(0.65, "#f68d66");
+      blush.addColorStop(1, "#ffab8100");
+      dot(c, blush, 0, 0, 90, 90);
+      c.restore();
+      let brow = 286 - (mood === 1 ? 34 : 0);
+      dot(c, "#704233", 1024 + s * 107, brow, 20, 6, s * 0.25);
+      if (blink || mood === 2 || mood === 3) {
+        arc(x - 56, 465, x, mood === 3 ? 518 : 390, x + 56, 465, 15);
         continue;
       }
-      dot(c, "#44281e", x, 457, 88, 124, -s * 0.12);
-      dot(c, "#fff9e7", x, 466, 82, 121, -s * 0.12);
-      dot(c, "#ffefd1", x, 605, 98, 38);
-      dot(c, "#321d19", x - s * 30, 477, 49, 86);
-      dot(c, "#694032", x - s * 30, 532, 28, 18);
-      dot(c, "#fff6d9", x - s * 30 - 14, 435, 11, 14);
+      let h = mood === 1 ? 117 : 105;
+      dot(c, "#48281c", x, 454, 81, h, -s * 0.13);
+      dot(c, "#fff9ec", x, 461, 76, h - 1, -s * 0.13);
+      let px = x - s * 21,
+        py = mood === 1 ? 429 : 458;
+      let iris = c.createLinearGradient(px, py - 45, px, py + 75);
+      iris.addColorStop(0, "#271a18");
+      iris.addColorStop(0.75, "#48271e");
+      iris.addColorStop(1, "#955632");
+      dot(c, iris, px, py, 46, 76);
+      dot(c, "#fffae9", px - 14, py - 37, 10, 13);
+      dot(c, "#ffdcac", px + 20, py + 29, 4, 6);
     }
-    c.strokeStyle = "#49261b";
-    c.lineCap = "round";
-    c.lineWidth = 10;
-    c.beginPath();
-    c.moveTo(1024, 548);
-    c.lineTo(1024, 594);
-    c.moveTo(974, 597);
-    c.quadraticCurveTo(996, 613, 1024, 590);
-    c.quadraticCurveTo(1052, 613, 1074, 597);
-    c.stroke();
+    if (mood === 1) dot(c, "#4b261b", 1024, 604, 16, 21);
+    else {
+      if (mood === 2) {
+        dot(c, "#633128", 1024, 606, 39, 34);
+        dot(c, "#ff967c", 1024, 622, 27, 15);
+      }
+      arc(1024, 529, 1024, 569, 1024, 582, 9);
+      for (let s of [-1, 1])
+        arc(1024, 582, 1024 + 31 * s, 611, 1024 + 56 * s, 580, 10);
+    }
     face.needsUpdate = true;
   }
   paint(false);
   let hips = bone(root, "Pelvis", 0, 0.56, 0),
     body = bone(hips, "Spine", 0, 0.54, 0),
-    neck = bone(body, "Neck", 0, 0.797, 0),
+    neck = bone(body, "Neck", 0, 0.739, 0),
     head = bone(neck, "Head", 0, 0.06, 0);
   let suit = shape(
     body,
     cloth,
     [
       [-0.83, 0, 0],
-      [-0.77, 0.49, 0.36],
-      [-0.55, 0.72, 0.48],
-      [-0.25, 0.65, 0.46],
+      [-0.77, 0.498, 0.39],
+      [-0.55, 0.697, 0.509],
+      [-0.25, 0.666, 0.491],
       [0.39, 0.46, 0.36],
       [0.72, 0.46, 0.32],
       [0.85, 0, 0],
@@ -196,14 +256,14 @@ function createRabbit() {
     (v, a) =>
       1 - 0.32 * v ** 5 - 0.22 * Math.exp(-((Math.abs(a) - 1.5) ** 2) * 6) * v,
   );
-  oval(body, trim, 0, 0.83, 0, 0.43, 0.15, 0.32);
+  oval(body, trim, 0, 0.779, 0, 0.43, 0.15, 0.32);
   for (let i = 0; i < 10; i++) {
     let a = (i * pi) / 5;
     oval(
       body,
       cloth,
       0.37 * Math.sin(a),
-      0.73,
+      0.69,
       0.28 * Math.cos(a),
       0.174,
       0.116,
@@ -220,30 +280,55 @@ function createRabbit() {
     mat(0xffffff, 0.91, face),
     [
       [0, 0, 0],
-      [0.07, 0.39, 0.34],
-      [0.29, 0.793, 0.626],
-      [0.46, 0.801, 0.698],
-      [0.9, 0.62, 0.584],
-      [1.18, 0.344, 0.37],
+      [0.078, 0.427, 0.366],
+      [0.224, 0.751, 0.597],
+      [0.38, 0.839, 0.676],
+      [0.55, 0.789, 0.692],
+      [0.91, 0.62, 0.577],
+      [1.178, 0.33, 0.337],
       [1.27, 0, 0],
     ],
     null,
-    (v) => 0.72 + 0.28 * Math.min(1, v * 3),
-    96,
+    (v) => 0.8 + 0.2 * Math.min(1, v * 3),
+    144,
   );
-  oval(head, rust, 0, 0.437, 0.694, 0.112, 0.108, 0.074);
-  for (let i = -1; i <= 1; i++)
-    oval(
+  const nose = shape(
+    head,
+    rust,
+    [
+      [0, 0, 0],
+      [0.012, 0.043, 0.027],
+      [0.053, 0.08, 0.049],
+      [0.115, 0.104, 0.063],
+      [0.173, 0.074, 0.039],
+      [0.188, 0, 0],
+    ],
+    null,
+    () => 1,
+    32,
+  );
+  nose.position.set(0, 0.342, 0.748);
+  nose.rotation.z = pi;
+  nose.position.y += 0.188;
+  for (let i = -1; i <= 1; i++) {
+    let lock = shape(
       head,
       fur,
-      i * 0.095,
-      1.253,
-      0.11,
-      0.074,
-      0.159 - i * 0.021,
-      0.085,
-      -0.53 - i * 0.24,
+      [
+        [0, 0, 0],
+        [0.095, 0.078, 0.075],
+        [0.187, 0.052, 0.054],
+        [0.231, 0.023, 0.022],
+        [0.244, 0, 0],
+      ],
+      null,
+      () => 1,
+      20,
     );
+    lock.position.set(i * 0.085 - 0.048, 1.146, 0.114);
+    lock.rotation.z = -0.35 - i * 0.32;
+    lock.scale.y = i === 0 ? 1.12 : 0.88;
+  }
   let bag = bone(body, "Satchel", 0, 0.23, -0.46),
     straps = put(body, new T.Group()),
     limbs = [];
@@ -257,18 +342,7 @@ function createRabbit() {
   });
   for (let s of [-1, 1]) {
     let side = s < 0 ? "L" : "R";
-    for (let i = 0; i < 3; i++) {
-      let o = mesh(
-        head,
-        new T.ConeGeometry(0.102, 0.198, 18),
-        fur,
-        s * (0.778 - i * 0.017),
-        0.432 - i * 0.091,
-        0.008,
-      );
-      o.rotation.z = -s * (1.38 + i * 0.19);
-    }
-    let ear = bone(head, "Ear" + side, s * 0.285, 1.11, 0),
+    let ear = bone(head, "Ear" + side, s * 0.225, 1.095, 0),
       tip = bone(ear, "Tip" + side, 0, 0.68, 0);
     shape(
       ear,
@@ -276,8 +350,8 @@ function createRabbit() {
       [
         [0, 0, 0],
         [0.16, 0.116, 0.098],
-        [0.76, 0.255, 0.161],
-        [1.05, 0.204, 0.141],
+        [0.742, 0.266, 0.182],
+        [1.055, 0.229, 0.153],
         [1.24, 0.102, 0.084],
         [1.28, 0, 0],
       ],
@@ -320,16 +394,16 @@ function createRabbit() {
       (v) => 1 - 0.45 * v,
       32,
     );
-    oval(foot, fur, 0, 0.014, 0.058, 0.218, 0.142, 0.279);
+    oval(foot, fur, 0, 0.014, 0.058, 0.239, 0.155, 0.312);
     for (let i = -1; i <= 1; i++)
       oval(
         foot,
         rust,
-        i * 0.113,
+        i * 0.122,
         -0.017,
-        0.254 - 0.032 * i * i,
-        0.102,
-        0.105,
+        0.281 - 0.032 * i * i,
+        0.111,
+        0.107,
         0.115,
       );
     limbs.push({ s, ear, tip, arm, elbow, thigh, knee, foot });
@@ -415,7 +489,7 @@ function createRabbit() {
   }
   oval(bag, gold, 0, 0.27, -0.43, 0.061, 0.061, 0.034);
   let last = false;
-  function pose(t, mode = "idle") {
+  function pose(t, mode = "idle", seconds = t) {
     let run = mode === "run",
       speed = run ? 1 : mode === "walk" ? 0.63 : 0,
       a = t * 2 * pi,
@@ -429,16 +503,19 @@ function createRabbit() {
     );
     body.position.y = 0.54 + 0.013 * f + 0.037 * speed * bounce;
     head.rotation.set(
-      0.043 * Math.cos(a) - 0.13 * speed - 0.19 * plant,
+      (mood === 1 ? -0.16 : mood === 3 ? 0.16 : -0.023) +
+        0.035 * Math.cos(a) -
+        0.13 * speed -
+        0.19 * plant,
       0.106 * f,
-      0.038 * Math.sin(a + 0.7),
+      (mood === 1 ? 0.155 : 0) + 0.038 * Math.sin(a + 0.7),
     );
     bag.rotation.x = -speed * 0.15 * bounce;
     for (let { s, ear, tip, arm, elbow, thigh, knee, foot } of limbs) {
       ear.rotation.set(
         -0.08 - speed * 0.469 + 0.061 * Math.cos(a + s * 0.39),
         0,
-        -s * 0.281 + 0.034 * f,
+        -s * (mood === 3 ? 0.68 : 0.214) + 0.034 * f,
       );
       tip.rotation.x = 0.09 * Math.sin(a - 0.69) - 0.25 * speed;
       arm.rotation.set(
@@ -462,7 +539,7 @@ function createRabbit() {
         ),
       ) +
       (run ? 0.071 * bounce : 0);
-    let blink = t % 3.47 > 3.32;
+    let blink = seconds % 3.47 > 3.34;
     if (blink !== last) {
       paint(blink);
       last = blink;
@@ -473,6 +550,10 @@ function createRabbit() {
     root,
     bones,
     pose,
+    expression(i) {
+      mood = i;
+      paint(last);
+    },
     pack(v) {
       bag.visible = straps.visible = v;
     },
