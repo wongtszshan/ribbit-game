@@ -191,7 +191,133 @@
       gap: 4px;
     }
   }
+
+  #cover {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background:
+      linear-gradient(90deg, #251a11a6, transparent 54%),
+      url(assets/ui/meadow.webp) 43% center/cover;
+    display: flex;
+    align-items: flex-start;
+    flex-direction: column;
+    justify-content: center;
+    padding: 6vw;
+    color: #fff6da;
+  }
+  #cover[hidden] {
+    display: none;
+  }
+  #cover h1 {
+    margin: 0;
+    font-size: clamp(36px, 6vw, 86px);
+    letter-spacing: 0.04em;
+    text-shadow: 0 3px 15px #33221466;
+  }
+  #cover strong {
+    letter-spacing: 0.32em;
+    font-size: 13px;
+  }
+  #begin {
+    margin-top: 24px;
+    padding: 14px 35px;
+    background: #fff1cf;
+    color: #503826;
+  }
+  #coverLang {
+    position: absolute;
+    top: 5%;
+    right: 4%;
+  }
+  #veil:not([hidden]) {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding-top: 7vh;
+  }
+  article {
+    margin: 0;
+    max-height: 80vh;
+    border-radius: 14px;
+  }
+  #portrait {
+    height: min(74vh, 545px);
+    aspect-ratio: 515/941;
+    background: url(assets/ui/inventory.webp) left center/auto 100%;
+    border-radius: 16px 0 0 16px;
+  }
+  #veil[data-view="help"] #portrait {
+    display: none;
+  }
+  #veil[data-view="help"] article:before {
+    content: "";
+    display: block;
+    background: url(assets/ui/character.webp) center 48% / cover;
+    aspect-ratio: 2.3;
+    margin-bottom: 12px;
+    border-radius: 10px;
+  }
+  #grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  #grid button {
+    background: #f6e4c4;
+    min-width: 0;
+  }
+  .sprite {
+    display: inline-block;
+    width: 40px;
+    height: 40px;
+    vertical-align: middle;
+    background-image: url(assets/ui/inventory.webp);
+    background-size: 1672% 941%;
+    mix-blend-mode: multiply;
+  }
+  @media (max-width: 850px) {
+    #portrait {
+      display: none;
+    }
+    #veil[data-view="bag"] article:before {
+      content: "";
+      display: block;
+      width: 66px;
+      height: 74px;
+      float: left;
+      margin: 0 12px 8px 0;
+      background: url(assets/ui/inventory.webp) 0 75%/330% auto;
+      border-radius: 12px;
+    }
+    #grid {
+      clear: both;
+    }
+    .sprite {
+      width: 28px;
+      height: 28px;
+    }
+    #grid button {
+      font-size: 18px;
+    }
+  }
+  @media (orientation: portrait) {
+    #cover {
+      justify-content: end;
+      padding: 0 7vw 8vh;
+      background:
+        linear-gradient(0deg, #352114db, transparent 55%),
+        url(assets/ui/meadow.webp) 38% center/cover;
+    }
+  }
+
+
+@media(min-width:851px){#veil:not([data-view=help]) article{height:min(74vh,545px);border-radius:0 16px 16px 0}}
 </style>
+<section id="cover">
+  <strong>MOSSBROOK</strong>
+  <h1 id="gameTitle">苔溪小屋</h1>
+  <button id="begin">回到田园 →</button><button id="coverLang">EN</button>
+</section>
+
 <canvas id="c"></canvas>
 <div id="grain"></div>
 <header>
@@ -201,7 +327,10 @@
 <footer><span id="hint" class="pill"></span><button id="bag"></button></footer>
 <button id="use"></button>
 <div id="pad"><div id="dot"></div></div>
-<div id="veil" hidden><article id="panel"></article></div>
+<div id="veil" hidden>
+  <aside id="portrait"></aside>
+  <article id="panel"></article>
+</div>
 <div id="note" class="pill" hidden></div>
 <script src="three.min.js"></script>
 <script>
@@ -813,6 +942,9 @@
   }
   function update() {
     document.documentElement.lang = tr("zh-CN", "en");
+    coverLang.textContent = tr("EN", "中文");
+    gameTitle.textContent = tr("苔溪小屋", "Mossbrook");
+    begin.textContent = tr("回到田园 →", "Enter meadow →");
     lang.textContent = tr("EN", "中文");
     info.innerHTML =
       "<span id=brand>" +
@@ -938,7 +1070,32 @@
               ? tr("已浇水", "Watered")
               : tr("浇水", "Water"));
   }
+  function itemIcon(j) {
+    let n = {
+      60: 0,
+      61: 1,
+      62: 2,
+      63: 3,
+      64: 4,
+      65: 5,
+      66: 6,
+      104: 7,
+      67: 8,
+      120: 9,
+    }[j];
+    if(j<5||j===6)n=j===6?5:j; if (n === undefined) return "";
+    let x = [665, 829, 995, 1156, 1320, 1482][n % 6],
+      y = j<60?287:n < 6 ? 435 : 579;
+    return (
+      '<i class="sprite" style="background-position:' +
+      (x - 50) / 15.72 +
+      "% " +
+      (y - 50) / 8.41 +
+      '%"></i>'
+    );
+  }
   function show(m, s = 0) {
+    veil.dataset.view = m;
     mode = m;
     sel = s;
     veil.hidden = !m;
@@ -1038,8 +1195,8 @@
           '" onclick="show(mode,' +
           j +
           ')">' +
-          (j < 60 ? "<small>✉</small>" : "") +
-          item(j)[2] +
+          (j < 60 && !itemIcon(j) ? "<small>✉</small>" : "") +
+          (itemIcon(j) || item(j)[2]) +
           "<small>" +
           D.inv[j] +
           (m === "store" ? "/" + D.store[j] : "") +
@@ -1192,7 +1349,16 @@
   veil.onclick = (e) => {
     if (e.target === veil) show("");
   };
+  coverLang.onclick = () => lang.click();
+  begin.onclick = () => {
+    cover.hidden = true;
+    last = performance.now();
+  };
   onkeydown = (e) => {
+    if (!cover.hidden) {
+      if (e.code === "Enter") begin.click();
+      return;
+    }
     keys[e.code] = 1;
     if (e.repeat) return;
     if (e.code === "Escape") show("");
@@ -1256,7 +1422,7 @@
   S.add(rain);
   let savedMinute = -1;
   function weather(dt, t, p) {
-    if (!mode && !document.hidden) D.clock += dt;
+    if (cover.hidden && !mode && !document.hidden) D.clock += dt;
     if (!mode && D.clock >= 1800) {
       let old = near;
       near = "sleep";
