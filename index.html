@@ -1,0 +1,1382 @@
+<!doctype html><meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width,initial-scale=1,user-scalable=no"
+/><title>苔溪小屋 · Mossbrook</title>
+<style>
+  * {
+    box-sizing: border-box;
+    touch-action: none;
+    user-select: none;
+  }
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: #95bec7;
+    color: #503826;
+    font:
+      600 15px/1.55 Arial,
+      "PingFang SC",
+      "Microsoft YaHei",
+      "Noto Sans CJK SC",
+      sans-serif;
+  }
+  canvas,
+  #grain,
+  #veil {
+    position: fixed;
+    inset: 0;
+  }
+  #grain {
+    pointer-events: none;
+    opacity: 0.075;
+    mix-blend-mode: multiply;
+  }
+  button,
+  .pill {
+    font: inherit;
+    color: inherit;
+    border: none;
+    background: #fff5dceb;
+    border-radius: 24px;
+    padding: 10px 17px;
+    box-shadow: 0 3px 10px #40271026;
+    cursor: pointer;
+  }
+  button:hover,
+  .on,
+  #use {
+    background: #43593c;
+    color: #fff7e3;
+  }
+  button:active {
+    transform: scale(0.96);
+  }
+  header,
+  footer,
+  #note,
+  #use,
+  #pad {
+    position: fixed;
+  }
+  header,
+  footer {
+    left: 3%;
+    right: 3%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  header {
+    top: 4%;
+    z-index: 3;
+  }
+  footer {
+    bottom: 4%;
+    justify-content: center;
+  }
+  #use,
+  #note {
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  #use {
+    bottom: 15%;
+  }
+  #note {
+    top: 17%;
+    background: #453728ed;
+    color: white;
+    pointer-events: none;
+    z-index: 5;
+  }
+  #veil {
+    background: #26251e55;
+    backdrop-filter: blur(5px);
+    z-index: 2;
+  }
+  article {
+    margin: 12vh auto 0;
+    width: min(580px, 95%);
+    background: #fff3d9;
+    padding: 24px;
+    border-radius: 22px;
+    max-height: 85vh;
+    overflow: auto;
+    touch-action: pan-y;
+    box-shadow: 0 12px 60px #34200744;
+  }
+  article * {
+    touch-action: pan-y;
+  }
+  h2 {
+    margin: 0 0 12px;
+  }
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5px;
+    margin: 14px 0;
+  }
+  #grid button {
+    background: #efdcb7;
+    border-radius: 10px;
+    box-shadow: none;
+    color: #573722;
+    padding: 5px 0;
+    font-size: 24px;
+  }
+  #grid small {
+    font-size: 12px;
+  }
+  #grid .on {
+    outline: 2px solid #cf642c;
+  }
+  #pad {
+    display: none;
+    border-radius: 50%;
+    width: 106px;
+    height: 106px;
+    bottom: 8%;
+    left: 5%;
+    background: #fff7db55;
+    border: 2px solid #fff7db99;
+  }
+  #dot {
+    margin: 32px;
+    width: 38px;
+    height: 38px;
+    background: #fff7dbcc;
+    border-radius: 50%;
+  }
+  #lang {
+    margin-left: auto;
+  }
+  #brand {
+    letter-spacing: 2px;
+  }
+  #hint {
+    font-size: 13px;
+  }
+  @media (pointer: coarse), (max-width: 760px) {
+    #pad {
+      display: block;
+    }
+    #hint,
+    #brand {
+      display: none;
+    }
+    footer {
+      justify-content: end;
+    }
+    button,
+    .pill {
+      padding: 8px 11px;
+    }
+    body {
+      font-size: 13px;
+    }
+    #use {
+      left: auto;
+      right: 4%;
+      transform: none;
+      bottom: 19%;
+    }
+    article {
+      padding: 15px;
+      margin-top: 16vh;
+      max-height: 81vh;
+    }
+    header {
+      gap: 4px;
+    }
+  }
+</style>
+<canvas id="c"></canvas>
+<div id="grain"></div>
+<header>
+  <span class="pill" id="info"></span><button id="lang"></button
+  ><button id="help">?</button>
+</header>
+<footer><span id="hint" class="pill"></span><button id="bag"></button></footer>
+<button id="use"></button>
+<div id="pad"><div id="dot"></div></div>
+<div id="veil" hidden><article id="panel"></article></div>
+<div id="note" class="pill" hidden></div>
+<script src="three.min.js"></script>
+<script>
+  const T = THREE,
+    S = new T.Scene(),
+    C = new T.PerspectiveCamera(48, 1, 0.05, 125),
+    R = new T.WebGLRenderer({ canvas: c, antialias: true }),
+    { sin, cos, PI, abs, min, max, hypot } = Math;
+  R.shadowMap.enabled = true;
+  R.shadowMap.type = T.PCFSoftShadowMap;
+  function resize() {
+    C.aspect = innerWidth / innerHeight;
+    C.updateProjectionMatrix();
+    R.setPixelRatio(min(devicePixelRatio, 1.6));
+    R.setSize(innerWidth, innerHeight);
+  }
+  onresize = resize;
+  resize();
+  S.background = new T.Color(0x87b6cb);
+  S.fog = new T.FogExp2(0xc0d2be, 0.026);
+  S.add(new T.HemisphereLight(0xfff5e4, 0xffdeca, 1.84));
+  let sun = new T.DirectionalLight(0xffe2ad, 2.05);
+  sun.position.set(-14, 20, 9);
+  S.add(sun);
+  sun.castShadow = true;
+  Object.assign(sun.shadow.camera, {
+    left: -22,
+    right: 22,
+    top: 22,
+    bottom: -22,
+    near: 0.1,
+    far: 70,
+  });
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.00025;
+  sun.shadow.normalBias = 0.025;
+  let seed = 341,
+    rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  function paper(n) {
+    let a = document.createElement("canvas");
+    a.width = a.height = n;
+    let b = a.getContext("2d");
+    for (let i = 0; i < n * n; i++) {
+      b.fillStyle = "hsl(0 0% " + rand() * 100 + "%)";
+      b.fillRect(i % n, (i / n) | 0, 1, 1);
+    }
+    return a;
+  }
+  grain.style.backgroundImage = "url(" + paper(180).toDataURL() + ")";
+  function put(p, o, x, y, z) {
+    p.add(o);
+    o.position.set(x, y, z);
+    return o;
+  }
+  const group = (p, x = 0, y = 0, z = 0) => put(p, new T.Group(), x, y, z),
+    world = group(S),
+    ball = new T.SphereGeometry(1, 16, 12),
+    box = new T.BoxGeometry(),
+    cone = new T.ConeGeometry(1, 1, 10),
+    log = new T.CylinderGeometry(1, 1, 1, 12),
+    mats = {};
+  function shape(p, g, k, x, y, z, w, h, d) {
+    let o = put(
+      p,
+      new T.Mesh(
+        g,
+        (mats[k] ??= new T.MeshStandardMaterial({ color: k, roughness: 1 })),
+      ),
+      x,
+      y,
+      z,
+    );
+    o.scale.set(w, h, d);
+    o.castShadow = o.receiveShadow = true;
+    return o;
+  }
+  const E = (p, k, x, y, z, w, h = w, d = w) =>
+      shape(p, ball, k, x, y, z, w, h, d),
+    B = (p, k, ...a) => shape(p, box, k, ...a),
+    L = (p, k, x, y, z, w, h) => shape(p, log, k, x, y, z, w, h, w),
+    wood = 0x875135,
+    dark = 0x523429,
+    milk = 0xffefcb,
+    red = 0xdf582e,
+    green = 0x647a39;
+  let ground = new T.PlaneGeometry(160, 160, 1, 1);
+  ground.rotateX(-PI / 2);
+  function floor(x, w) {
+    let f = shape(S, ground, 0xa9bb56, x, 0, 0, w / 160, 1, 1);
+    f.castShadow = false;
+  }
+  floor(38, 84);
+  floor(-44, 72);
+  B(world, 0x589da7, -6, -0.24, 0, 4, 0.14, 150);
+  for (let i = 0; i < 160; i++)
+    E(
+      world,
+      0xbce1cc,
+      -7.8 + rand() * 3.6,
+      -0.164,
+      rand() * 48 - 24,
+      0.06 + rand() * 0.23,
+      0.005,
+      0.035,
+    );
+  for (let i = 0; i < 95; i++) {
+    let z = rand() * 44 - 22;
+    if (abs(z - 1) < 1.6) continue;
+    let r = 0.15 + rand() * 0.55;
+    E(
+      world,
+      i % 2 ? 0x858467 : 0xafa186,
+      i % 2 ? -4 : -8,
+      -0.18,
+      z,
+      r,
+      r * 0.8,
+      r,
+    );
+  }
+  function path(x, z, X, Z, w) {
+    let a = B(
+      world,
+      0xe3b676,
+      (x + X) / 2,
+      0.006,
+      (z + Z) / 2,
+      w,
+      0.014,
+      hypot(X - x, Z - z),
+    );
+    a.rotation.y = Math.atan2(X - x, Z - z);
+    L(world, 0xe3b676, x, 0.006, z, w / 2, 0.014);
+  }
+  path(0, 20, 0, 1, 2.7);
+  path(0, 1, 2, -3, 2.7);
+  path(2, -3, 5, -6, 2.65);
+  path(-4, 1, 0, 1, 2);
+  path(-8, 1, -11, -2, 2);
+  path(-11, -2, -12, -5, 2);
+  for (let j = 0; j < 15; j++) {
+    let x = -8.45 + j * 0.35,
+      y = 0.32 * sin((j / 14) * PI);
+    B(world, j % 2 ? 0xad7142 : 0xc48b59, x, y, 1, 0.34, 0.14, 2.6);
+    for (let z of [-0.26, 2.26]) {
+      if (j % 3 == 1) L(world, wood, x, y + 0.36, z, 0.089, 0.92);
+      B(world, wood, x, y + 0.75, z, 0.37, 0.095, 0.11);
+    }
+  }
+  let walls = [];
+  function house(x, z, shop) {
+    let p = group(world, x, 0, z);
+    walls.push([x, z, 3.22, 2.36]);
+    B(p, 0xffdfa4, 0, 1.51, 0, 5.6, 3, 3.9);
+    for (let side of [-1, 1]) {
+      for (let i = 0; i < 21; i++)
+        B(
+          p,
+          0xffdfa4,
+          0,
+          3 + i * 0.09,
+          side * 1.91,
+          5.6 - i * 0.265,
+          0.1,
+          0.08,
+        );
+      B(p, 0xa64426, side * 1.58, 3.95, 0, 3.92, 0.24, 4.7).rotation.z =
+        -side * 0.594;
+      for (let z of [-1.97, 1.97])
+        B(p, wood, side * 2.68, 1.47, z, 0.17, 3, 0.18);
+      let a = group(p, side * 2.82, 1.65, 0);
+      a.rotation.y = (side * PI) / 2;
+      win(a, 0, 0);
+    }
+    function win(p, x, y) {
+      B(p, wood, x, y, 0, 1.36, 1.32, 0.13);
+      for (let i of [-1, 1])
+        for (let j of [-1, 1])
+          B(p, 0xffb53b, x + 0.3 * i, y + 0.29 * j, 0.075, 0.51, 0.49, 0.05);
+      B(p, dark, x, y - 0.69, 0.06, 1.52, 0.12, 0.34);
+    }
+    B(p, wood, 1.59, 4.47, -0.5, 0.64, 2, 0.68);
+    B(p, dark, 1.59, 5.49, -0.5, 0.8, 0.18, 0.84);
+    let front = group(p, 0, 0, 2);
+    if (shop) {
+      B(front, dark, 0, 1.45, 0, 4.4, 2.35, 0.09);
+      B(front, wood, 0, 0.45, 0.38, 4.8, 0.9, 0.8);
+      for (let j = -5; j <= 5; j++) {
+        let k = j % 2 ? milk : 0xf0a82f;
+        B(front, k, j * 0.46, 2.82, 0.69, 0.46, 0.1, 1.84).rotation.x = 0.29;
+        E(front, k, j * 0.46, 2.51, 1.55, 0.23, 0.25, 0.065);
+        if (abs(j) > 1) E(front, j % 2 ? red : green, j * 0.39, 1, 0.61, 0.18);
+      }
+      E(front, red, 0, 1.47, 0.35, 0.55, 0.48, 0.41);
+      for (let i of [-1, 1]) {
+        shape(front, cone, red, 0.34 * i, 1.88, 0.32, 0.22, 0.61, 0.17);
+        E(front, dark, i * 0.21, 1.51, 0.73, 0.042);
+      }
+      E(front, milk, 0, 1.32, 0.72, 0.23, 0.14, 0.13);
+      E(front, dark, 0, 1.37, 0.85, 0.06);
+    } else {
+      B(front, wood, -0.84, 1, 0, 1.38, 2, 0.16);
+      E(front, wood, -0.84, 1.96, 0, 0.69, 0.55, 0.08);
+      E(front, 0xffb039, -0.38, 1, 0.14, 0.083);
+      win(front, 1.19, 1.58);
+      B(front, 0xb19779, -0.84, 0.09, 0.32, 2, 0.18, 0.72);
+    }
+  }
+  house(5, -8, false);
+  house(-12, -7, true);
+  for (let i = 0; i < 9; i++) {
+    let x = 6.8 + i * 0.38;
+    E(world, i % 2 ? green : 0x87983f, x, 0.45, -5.98, 0.48, 0.55, 0.44);
+    for (let j = 0; j < 3; j++)
+      E(
+        world,
+        j % 2 ? milk : 0xfc972c,
+        x + rand() * 0.3,
+        0.5 + rand() * 0.38,
+        -5.63,
+        0.08,
+      );
+  }
+  for (let i = 0; i < 8; i++) {
+    let a = i * 0.78;
+    E(
+      world,
+      0x8d9b46,
+      -3.45 + cos(a) * 0.68,
+      0.15,
+      8.6 + sin(a) * 0.62,
+      0.59,
+      0.36,
+      0.44,
+    );
+  }
+  let chest = group(world, 8.9, 0, -5.6);
+  B(chest, wood, 0, 0.47, 0, 1.7, 0.94, 1.04);
+  E(chest, 0xb17139, 0, 0.93, 0, 0.85, 0.31, 0.53);
+  B(chest, dark, 0, 0.8, 0, 1.78, 0.09, 1.12);
+  B(chest, 0xffbd43, 0, 0.78, 0.59, 0.28, 0.3, 0.09);
+  walls.push([8.9, -5.6, 1.12, 0.92]);
+  function tree(x, z, s) {
+    let p = group(world, x, 0, z);
+    p.scale.setScalar(s);
+    L(p, wood, 0, 2, 0, 0.33, 4);
+    for (let i = -1; i <= 1; i++) {
+      L(p, wood, i * 0.54, 3, 0, 0.17, 2.4).rotation.z = -i * 0.59;
+      E(
+        p,
+        [0x60813f, 0x8fa335, 0x799139][i + 1],
+        i * 1.53,
+        4.2 + !i * 1.35,
+        rand(),
+        2,
+        1.89,
+        2,
+      );
+    }
+    walls.push([x, z, s * 0.36 + 0.26, s * 0.36 + 0.26]);
+  }
+  tree(-3.78, 8.7, 1.28);
+  tree(11, -2, 1.3);
+  tree(-15, -2, 1);
+  for (let i = 0; i < 75; i++) {
+    let a = i * 2.4,
+      r = 19 + rand() * 11,
+      x = r * cos(a),
+      z = r * sin(a);
+    if (abs(x + 6) > 2) tree(x, z, 0.8 + rand() * 1.12);
+    if (i < 25)
+      E(world, 0x668b69, 44 * cos(a), -3, 44 * sin(a), 16, 8 + rand() * 8, 15);
+  }
+  for (let i = 0; i < 17; i++) {
+    let a = i * 2.4;
+    for (let j = -2; j <= 2; j++) {
+      let o = E(
+        world,
+        milk,
+        34 * cos(a) + j * 1.73,
+        10 + sin(i) * 4,
+        34 * sin(a),
+        3,
+        3 - abs(j),
+        2,
+      );
+      o.castShadow = false;
+    }
+  }
+  for (let i = 0; i < 320; i++) {
+    let x = rand() * 34 - 17,
+      z = rand() * 34 - 17;
+    if (abs(x + 6) < 2 || abs(x) < 2 || (z < 7 && z > -11 && x > -16 && x < 10))
+      continue;
+    for (let j = -1; j <= 1; j++)
+      shape(
+        world,
+        cone,
+        0x829436,
+        x + j * 0.095,
+        0.126,
+        z,
+        0.061,
+        0.2 + rand() * 0.26,
+        0.05,
+      ).rotation.z = -j * 0.42;
+    if (i % 4 == 0) E(world, i % 8 ? milk : 0xffb632, x, 0.3, z, 0.078);
+  }
+  for (let i = 0; i < 4; i++) {
+    let x = -2.7 + i * 0.3;
+    L(world, milk, x, 0.17, 6.7 + sin(i) * 0.3, 0.08, 0.34);
+    E(world, red, x, 0.34, 6.7 + sin(i) * 0.3, 0.2, 0.14, 0.2);
+  }
+  const bunny = group(S, 0, 0, 8),
+    body = group(bunny),
+    head = group(body, 0, 1.15, 0),
+    limbs = [];
+  E(body, 0x82875d, 0, 0.6, 0, 0.355, 0.456, 0.32);
+  E(body, 0x606946, 0, 0.92, 0, 0.33, 0.087, 0.29);
+  E(head, milk, 0, 0.11, 0, 0.465, 0.424, 0.425);
+  for (let i of [-1, 1]) {
+    let ear = group(head, i * 0.18, 0.39, 0);
+    ear.rotation.z = -i * 0.19;
+    E(ear, milk, 0, 0.31, 0, 0.127, 0.392, 0.104);
+    E(ear, 0xf3ae85, 0, 0.34, -0.046, 0.09, 0.29, 0.068);
+    E(ear, red, 0, 0.605, 0, 0.092, 0.105, 0.077);
+    E(head, milk, i * 0.255, 0.018, -0.095, 0.236, 0.149, 0.28);
+    E(head, 0xffffff, i * 0.17, 0.14, -0.36, 0.118, 0.147, 0.068);
+    E(head, 0x311f17, i * 0.151, 0.13, -0.416, 0.066, 0.108, 0.038);
+    E(head, milk, i * 0.15, 0.18, -0.45, 0.017);
+    E(head, 0xf48755, i * 0.303, 0.017, -0.307, 0.085, 0.053, 0.048);
+    let leg = group(body, i * 0.169, 0.41, 0),
+      arm = group(body, i * 0.33, 0.87, 0);
+    limbs.push([leg, arm, ear, i]);
+    E(leg, 0x82875d, 0, -0.09, 0, 0.165, 0.201, 0.172);
+    E(leg, milk, 0, -0.285, -0.065, 0.14, 0.125, 0.224);
+    E(leg, red, 0, -0.302, -0.219, 0.119, 0.092, 0.099);
+    E(arm, milk, i * 0.046, -0.15, 0, 0.105, 0.217, 0.123);
+    E(arm, red, i * 0.046, -0.323, 0, 0.09, 0.09, 0.084);
+    B(body, wood, i * 0.214, 0.81, 0, 0.088, 0.33, 0.54);
+  }
+  E(head, red, 0, 0.059, -0.438, 0.065, 0.056, 0.049);
+  B(body, 0x994522, 0, 0.702, 0.339, 0.543, 0.51, 0.207);
+  B(body, 0xbb5727, 0, 0.792, 0.452, 0.57, 0.293, 0.066);
+  for (let i of [-1, 1]) {
+    B(body, dark, i * 0.188, 0.636, 0.481, 0.044, 0.165, 0.024);
+    B(body, 0xf7c764, i * 0.188, 0.64, 0.504, 0.066, 0.047, 0.023);
+  }
+  for (let i = 0; i < 8; i++)
+    E(
+      body,
+      milk,
+      0.071 * sin((i * PI) / 4),
+      0.822 + 0.071 * cos((i * PI) / 4),
+      0.496,
+      0.038,
+      0.038,
+      0.015,
+    );
+  E(body, 0xffaf23, 0, 0.822, 0.51, 0.045);
+  E(body, milk, 0, 0.36, 0.356, 0.131);
+  E(body, red, 0, 0.412, 0.387, 0.111, 0.086, 0.1);
+  const ink = new T.MeshBasicMaterial({ color: 0x492e22, side: T.BackSide });
+  let edges = [];
+  bunny.traverse((o) => {
+    if (o.isMesh) edges.push(o);
+  });
+  for (let o of edges) {
+    let edge = new T.Mesh(o.geometry, ink);
+    edge.scale.set(...o.scale.toArray().map((n) => 1 + 0.009 / n));
+    o.add(edge);
+  }
+  const crops = [
+    ["胡萝卜", "Carrot", "🥕", 4, 10, 0xe97620],
+    ["番茄", "Tomato", "🍅", 6, 15, red],
+    ["茄子", "Eggplant", "🍆", 8, 18, 0x793c87],
+    ["卷心菜", "Cabbage", "🥬", 5, 12, 0xaac454],
+    ["南瓜", "Pumpkin", "🎃", 9, 22, 0xe98720],
+    ["草莓", "Strawberry", "🍓", 8, 19, red],
+    ["雏菊", "Daisy", "🌼", 3, 8, milk],
+    ["郁金香", "Tulip", "🌷", 6, 14, 0xeb7393],
+    ["向日葵", "Sunflower", "🌻", 7, 17, 0xffbc19],
+    ["波斯菊", "Cosmos", "🌸", 5, 13, 0xf798ba],
+  ];
+  crops.push(
+    ...[
+      ["土豆", "Potato", "🥔", 4, 12, 11040835],
+      ["花椰菜", "Cauliflower", "🥦", 5, 14, 15721913],
+      ["豌豆", "Pea", "🫛", 6, 16, 9223235],
+      ["生菜", "Lettuce", "🥬", 7, 18, 10470986],
+      ["洋葱", "Onion", "🧅", 8, 20, 14658666],
+      ["黄瓜", "Cucumber", "🥒", 9, 22, 3373099],
+      ["辣椒", "Chili", "🌶️", 10, 24, 12788247],
+      ["玉米", "Corn", "🌽", 11, 26, 16761629],
+      ["甜椒", "Pepper", "🫑", 12, 28, 9086257],
+      ["秋葵", "Okra", "🌿", 4, 12, 6656306],
+      ["红薯", "Yam", "🍠", 5, 14, 9908547],
+      ["西兰花", "Broccoli", "🥦", 6, 16, 3704130],
+      ["甜菜", "Beet", "🫜", 7, 18, 11149636],
+      ["紫甘蓝", "Red-cabbage", "🥬", 8, 20, 9914766],
+      ["菠菜", "Spinach", "🌿", 9, 22, 2722115],
+      ["白萝卜", "Daikon", "🥕", 10, 24, 16773324],
+      ["大蒜", "Garlic", "🧄", 11, 26, 16643302],
+      ["大葱", "Leek", "🌱", 12, 28, 8825907],
+      ["羽衣甘蓝", "Kale", "🥬", 4, 12, 4685899],
+      ["樱桃", "Cherry", "🍒", 5, 14, 13382702],
+      ["杏子", "Apricot", "🍑", 6, 16, 16761943],
+      ["西瓜", "Watermelon", "🍉", 7, 18, 7775540],
+      ["蓝莓", "Blueberry", "🫐", 8, 20, 5464993],
+      ["蜜桃", "Peach", "🍑", 9, 22, 16750950],
+      ["葡萄", "Grape", "🍇", 10, 24, 6632584],
+      ["苹果", "Apple", "🍎", 11, 26, 15544869],
+      ["石榴", "Pomegranate", "🍎", 12, 28, 13711907],
+      ["菠萝", "Pineapple", "🍍", 4, 12, 16758323],
+      ["香蕉", "Banana", "🍌", 5, 14, 16509493],
+      ["火龙果", "Pitaya", "🌵", 6, 16, 15741810],
+      ["风信子", "Hyacinth", "🪻", 7, 18, 10128861],
+      ["铃兰", "Lily-of-the-valley", "🌿", 8, 20, 16775133],
+      ["藏红花", "Crocus", "🌸", 9, 22, 10115247],
+      ["三色堇", "Pansy", "🌺", 10, 24, 7816363],
+      ["薰衣草", "Lavender", "🪻", 11, 26, 8874187],
+      ["绣球花", "Hydrangea", "🪻", 12, 28, 7510251],
+      ["蓝雪花", "Plumbago", "🪻", 4, 12, 8433663],
+      ["百合花", "Lily", "🪷", 5, 14, 16773070],
+      ["玫瑰", "Rose", "🌹", 6, 16, 13443113],
+      ["菊花", "Mum", "🌼", 7, 18, 16755748],
+      ["大丽花", "Dahlia", "🌺", 8, 20, 13181777],
+      ["桔梗", "Bellflower", "🪻", 9, 22, 7495139],
+      ["万寿菊", "Marigold", "🌼", 10, 24, 16741914],
+      ["鸡冠花", "Cockscomb", "🌹", 11, 26, 12658207],
+      ["山茶花", "Camellia", "🌸", 12, 28, 16413059],
+      ["雪花莲", "Snowdrop", "🌱", 4, 12, 16776957],
+      ["水仙", "Daffodil", "🌼", 5, 14, 16774520],
+      ["仙客来", "Cyclamen", "🌷", 6, 16, 14236540],
+      ["圣诞玫瑰", "Hellebore", "🌸", 7, 18, 16776925],
+      ["蝴蝶兰", "Orchid", "🌺", 8, 20, 14452173],
+    ],
+    ["蘑菇", "Mushroom", "🍄", 0, 5, red],
+    ["溪鱼", "Trout", "🐟", 0, 7, green],
+  );
+  const count = (v) => v.filter(Boolean).length,
+    full = (j) => !D.inv[j] && count(D.inv) >= 24,
+    season = () => Math.floor((D.day - 1) / 14) % 4,
+    wetDay = () => [4, 7, 9].includes(D.day % 11),
+    fav = (k) =>
+      k < 10
+        ? [0, 1, 2, 0, 2, 0, 0, 0, 1, 2][k]
+        : k < 15
+          ? 0
+          : k < 20
+            ? 1
+            : k < 24
+              ? 2
+              : k < 29
+                ? 3
+                : k < 31
+                  ? 0
+                  : k < 34
+                    ? 1
+                    : k < 37
+                      ? 2
+                      : k < 40
+                        ? 3
+                        : k < 44
+                          ? 0
+                          : k < 49
+                            ? 1
+                            : k < 54
+                              ? 2
+                              : 3,
+    days = (k) => (k < 10 ? 2 : 3 + (k % 3) - (season() === fav(k) ? 1 : 0));
+  let D = {
+      en: 0,
+      found: [],
+      clock: 0,
+      fish: 0,
+      picked: 0,
+      money: 50,
+      day: 1,
+      inv: Array(122).fill(0),
+      store: Array(122).fill(0),
+      plots: Array(8).fill(null),
+    },
+    durable = true;
+  D.plots[1] = { k: 0, age: 2 };
+  D.plots[2] = { k: 6, age: 2 };
+  D.plots[3] = { k: 8, age: 2 };
+  D.inv[0] = 3;
+  D.inv[6] = 2;
+  try {
+    Object.assign(D, JSON.parse(localStorage.moss1 || "{}"));
+  } catch {}
+  function save() {
+    try {
+      localStorage.moss1 = JSON.stringify(D);
+    } catch {
+      durable = false;
+    }
+  }
+  const tr = (a, b) => (D.en ? b : a),
+    spots = [],
+    beds = [];
+  for (let i = 0; i < 8; i++) {
+    let x = 3.55 + (i % 4) * 1.48,
+      z = 1 + Math.floor(i / 4) * 1.7,
+      p = group(S, x, 0, z);
+    beds.push(p);
+    spots.push([x, z, i]);
+    for (let j of [-1, 1])
+      B(world, wood, x, 0.07, z + j * 0.735, 1.5, 0.14, 0.065);
+  }
+  spots.push(
+    [-12, -3.8, "shop"],
+    [8.9, -4.66, "store"],
+    [4.16, -5.36, "sleep"],
+  );
+  spots.push([-2.7, 6.7, "pick"], [-3.6, 2.3, "fish"]);
+  function grow() {
+    beds.forEach((p, i) => {
+      p.clear();
+      let d = D.plots[i];
+      B(p, d?.wet ? 0x593c2c : 0x9c623d, 0, 0.065, 0, 1.42, 0.12, 1.4);
+      if (!d) return;
+      let k = d.k,
+        col = crops[k][5];
+      for (let x of [-0.31, 0.31])
+        for (let z of [-0.31, 0.31]) {
+          let a = group(p, x, 0.13, z);
+          if (d.age === 0) {
+            E(a, 0xd89b53, 0, 0, 0, 0.067);
+            continue;
+          }
+          for (let j of [-1, 1])
+            E(a, green, 0.089 * j, 0.224, 0, 0.08, 0.18, 0.054).rotation.z =
+              -j * 0.68;
+          if (d.age < (d.need || 2)) {
+            a.scale.setScalar(0.45 + d.age * 0.12);
+            continue;
+          }
+          if (k < 6 || (k >= 10 && k <= 39)) {
+            E(
+              a,
+              col,
+              0,
+              0.086,
+              0,
+              k === 0 ? 0.093 : 0.17,
+              k === 2 ? 0.218 : 0.152,
+              0.152,
+            );
+          } else {
+            L(a, green, 0, 0.27, 0, 0.02, 0.56);
+            for (let j = 0; j < 7; j++)
+              E(
+                a,
+                col,
+                0.119 * sin(j * 0.898),
+                0.55 + 0.115 * cos(j * 0.898),
+                0,
+                0.074,
+                0.081,
+                0.048,
+              );
+            E(a, k === 8 ? dark : 0xffae1c, 0, 0.55, 0, 0.067);
+          }
+        }
+    });
+  }
+  grow();
+  world.updateMatrixWorld();
+  let batches = new Map();
+  world.traverse((o) => {
+    if (!o.isMesh) return;
+    let id = o.geometry.id + "-" + o.material.id;
+    if (!batches.has(id)) batches.set(id, []);
+    batches.get(id).push(o);
+  });
+  for (let os of batches.values()) {
+    let o = os[0],
+      m = new T.InstancedMesh(o.geometry, o.material, os.length);
+    os.forEach((v, i) => m.setMatrixAt(i, v.matrixWorld));
+    m.castShadow = o.castShadow;
+    m.receiveShadow = true;
+    S.add(m);
+  }
+  S.remove(world);
+  let ring = new T.Mesh(
+    new T.RingGeometry(0.61, 0.65, 40),
+    new T.MeshBasicMaterial({ color: 0xffe699 }),
+  );
+  ring.rotation.x = -PI / 2;
+  S.add(ring);
+  let keys = {},
+    yaw = 0,
+    pitch = 0.215,
+    zoom = 5.85,
+    mode = "",
+    sel = 0,
+    near = null,
+    tipTimer,
+    step = 0,
+    joy = [0, 0],
+    bend = 0;
+  function toast(t) {
+    note.textContent = t;
+    note.hidden = false;
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => (note.hidden = true), 2200);
+  }
+  function update() {
+    document.documentElement.lang = tr("zh-CN", "en");
+    lang.textContent = tr("EN", "中文");
+    info.innerHTML =
+      "<span id=brand>" +
+      tr("苔溪小屋", "MOSSBROOK") +
+      "　</span>" +
+      tr(
+        ["春", "夏", "秋", "冬"][season()],
+        ["Spring", "Summer", "Fall", "Winter"][season()],
+      ) +
+      " " +
+      (wetDay() ? (season() === 3 ? "❄" : "☂") : "☀") +
+      " " +
+      tr("第 " + D.day + " 天", "Day " + D.day) +
+      "　🪙 " +
+      D.money;
+    bag.textContent = tr("背包", "Bag") + " · B";
+    hint.textContent = tr(
+      "WASD 移动　拖动视角　E 互动",
+      "WASD Walk　Drag to look　E Interact",
+    );
+    save();
+  }
+  const lanterns = group(S),
+    bench = group(S, 2, 0, 6),
+    can = group(body, 0.42, 0.58, -0.46);
+  for (let [x, z] of [
+    [1.8, 4],
+    [-1.7, 2],
+    [2.7, -3],
+    [-8.6, -0.8],
+  ]) {
+    L(lanterns, dark, x, 0.87, z, 0.052, 1.74);
+    B(lanterns, 0xffbf48, x, 1.89, z, 0.32, 0.43, 0.32);
+    shape(lanterns, cone, wood, x, 2.2, z, 0.36, 0.27, 0.36);
+  }
+  mats[0xffbf48].emissive.set(0xff9411);
+  B(bench, wood, 0, 0.47, 0, 0.64, 0.13, 2);
+  B(bench, wood, 0.29, 0.81, 0, 0.1, 0.38, 2);
+  for (let z of [-0.78, 0.78]) B(bench, dark, 0, 0.24, z, 0.5, 0.47, 0.12);
+  L(can, 0x729292, 0, 0, 0, 0.19, 0.33);
+  L(can, 0x729292, 0, 0.06, -0.28, 0.043, 0.43).rotation.x = -1;
+  for (let i = 0; i < 6; i++)
+    E(can, 0x91cbe9, rand() * 0.18 - 0.09, -0.1 - i * 0.074, -0.5, 0.023);
+  let watering = 0;
+  const wares = [
+    ["庭院灯", "Lanterns", 30],
+    ["长椅", "Bench", 20],
+    ["蓝莓背带裤", "Blue overalls", 15],
+    ["大水壶", "Water all plots", 45],
+    ["仓库扩容", "Extra storage", 50],
+  ];
+  D.owned ??= [];
+  D.blue ??= false;
+  function styleHome() {
+    lanterns.visible = D.owned.includes(0);
+    bench.visible = D.owned.includes(1);
+    mats[0x82875d].color.set(D.blue ? 0x447890 : 0x82875d);
+  }
+  function furnish(j) {
+    if (!D.owned.includes(j)) {
+      if (D.money < wares[j][2])
+        return toast(tr("金币不足", "Not enough coins"));
+      D.money -= wares[j][2];
+      D.owned.push(j);
+    }
+    if (j === 2) D.blue = !D.blue;
+    styleHome();
+    show("goods");
+  }
+  function sellTab() {
+    let i = D.inv.findIndex((a, j) => j >= 60 && a);
+    if (i < 0) return toast(tr("暂无收成", "No produce yet"));
+    show("shop", i);
+  }
+  function clearPlot() {
+    D.plots[near] = null;
+    grow();
+    show("");
+  }
+  function goods() {
+    panel.innerHTML +=
+      "<p>" +
+      tr("购买后自动布置或使用", "Upgrades apply immediately") +
+      "</p>" +
+      wares
+        .map(
+          (a, j) =>
+            '<p><button onclick="furnish(' +
+            j +
+            ')">' +
+            a[D.en] +
+            " · " +
+            (D.owned.includes(j)
+              ? j === 2
+                ? tr("换装", "Toggle")
+                : "✓"
+              : a[2]) +
+            "</button></p>",
+        )
+        .join("") +
+      "<button onclick=\"show('shop')\">" +
+      tr("返回种子店", "Seeds") +
+      "</button>";
+  }
+  styleHome();
+
+  function label(n) {
+    if (n === "goods") return tr("家园杂货", "Home goods");
+
+    if (n === "pick") return tr("采蘑菇", "Gather mushrooms");
+    if (n === "fish") return tr("钓鱼", "Fish");
+    if (n === "shop") return tr("种子店", "Seed shop");
+    if (n === "store") return tr("仓库", "Storage");
+    if (n === "sleep") return tr("睡到明天", "Next day");
+    let d = D.plots[n];
+    return !d
+      ? tr("播种", "Plant")
+      : crops[d.k][D.en] +
+          " · " +
+          (d.age >= (d.need || 2)
+            ? tr("收获", "Harvest")
+            : d.wet
+              ? tr("已浇水", "Watered")
+              : tr("浇水", "Water"));
+  }
+  function show(m, s = 0) {
+    mode = m;
+    sel = s;
+    veil.hidden = !m;
+    keys = {};
+    joy = [0, 0];
+    update();
+    if (!m) return;
+    let title =
+      m === "help"
+        ? tr("田园手记", "Field notes")
+        : m === "bag"
+          ? tr("背包", "Backpack")
+          : m === "plant"
+            ? tr("播种", "Plant")
+            : label(m);
+    panel.innerHTML =
+      '<button style="float:right" onclick="show(\'\')">×</button><h2>' +
+      title +
+      "</h2>";
+    if (m === "goods") return goods();
+    if (m === "bag" && typeof near === "number" && D.plots[near])
+      panel.innerHTML +=
+        '<button onclick="if(confirm(tr(&quot;清除此格作物？&quot;,&quot;Clear this plot?&quot;)))clearPlot()">' +
+        tr("清除此格", "Clear plot") +
+        "</button>";
+    if (m === "shop")
+      panel.innerHTML +=
+        '<button style="float:right" onclick="show(&quot;goods&quot;)">' +
+        label("goods") +
+        "</button>";
+    if (m === "help") {
+      panel.innerHTML +=
+        tr(
+          "过左边的木桥，到黄棚下购买种子或出售收成。右侧菜地有 8 块田，走到田里按 E 或点互动按钮。<p>播种后浇水，在木屋门口睡到明天。按种子标注的天数重复。每季 14 天，雨雪自动浇水。桥头钓鱼，树下采菇。漏浇只暂停生长。木屋右侧的箱子可以存取物品。</p>WASD / 方向键移动，Shift 跑，拖动转向，滚轮缩放。手机用左下摇杆。",
+          "Cross the bridge to buy seeds or sell produce under the yellow awning. Walk onto a plot and press E or tap the prompt.<p>Plant, water and sleep at the cottage door. Repeat for the days on the packet. Seasons last 14 days. Rain and snow water crops. Fish by the bridge or forage under the tree. Dry crops wait. Store items in the chest right of the house.</p>WASD / arrows to move, Shift to run, drag to look, scroll to zoom. Use the stick on touch screens.",
+        ) +
+        "<p>" +
+        (!durable
+          ? tr("无法保存进度", "Saving unavailable")
+          : tr("进度自动保存在此浏览器", "Autosaved in this browser")) +
+        "</p>";
+      return;
+    }
+    const choices = Array.from({ length: 122 }, (_, j) => j).filter((j) =>
+      m === "plant"
+        ? j < 60 && D.inv[j]
+        : m === "shop"
+          ? j < 60 || D.inv[j]
+          : D.inv[j] || (m === "store" && D.store[j]),
+    );
+    if (!choices.includes(s)) sel = s = choices[0];
+    if (!choices.length) {
+      panel.innerHTML += tr(
+        "空空的，过桥看看吧。",
+        "Empty. Visit the shop across the bridge.",
+      );
+      return;
+    }
+    const item = (j) => crops[j >= 120 ? j - 60 : j % 60],
+      name = (j) => item(j)[D.en] + (j < 60 ? tr("种子", " seeds") : "");
+    let a = item(s),
+      page = Math.floor(choices.indexOf(s) / 24),
+      btn = (f, t) =>
+        '<button class="on" onclick="trade(' + f + ')">' + t + "</button>";
+    panel.innerHTML +=
+      '<div class="pages">' +
+      (m === "shop"
+        ? '<button onclick="show(mode,0)">' +
+          tr("买种", "Buy") +
+          '</button><button onclick="sellTab()">' +
+          tr("卖出", "Sell") +
+          "</button>"
+        : m === "store"
+          ? tr("随身 / 存放", "Bag / Stored")
+          : tr("随身", "Carried") + " " + count(D.inv) + "/24") +
+      "　" +
+      (choices.length > 24
+        ? '<button onclick="show(mode,' +
+          choices[Math.max(0, (page - 1) * 24)] +
+          ')">‹</button> ' +
+          (page + 1) +
+          " / " +
+          Math.ceil(choices.length / 24) +
+          ' <button onclick="show(mode,' +
+          (choices[(page + 1) * 24] ?? s) +
+          ')">›</button>'
+        : "") +
+      "</div>";
+    let cards = choices
+      .slice(page * 24, page * 24 + 24)
+      .map(
+        (j) =>
+          '<button title="' +
+          name(j) +
+          '" class="' +
+          (j === s ? "on" : "") +
+          '" onclick="show(mode,' +
+          j +
+          ')">' +
+          (j < 60 ? "<small>✉</small>" : "") +
+          item(j)[2] +
+          "<small>" +
+          D.inv[j] +
+          (m === "store" ? "/" + D.store[j] : "") +
+          '</small><small style="display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">' +
+          item(j)[D.en] +
+          "</small></button>",
+      );
+    panel.innerHTML +=
+      "<div id=grid>" +
+      cards.join("") +
+      "</div><b>" +
+      name(s) +
+      "</b>　" +
+      (s < 60
+        ? days(s) +
+          tr(" 天", " days") +
+          (season() === fav(s) ? tr(" · 当季", " · In season") : "")
+        : tr("售价 ", "Value ") + a[4]) +
+      "　" +
+      (m === "shop"
+        ? btn(
+            1,
+            s < 60
+              ? tr("购买", "Buy") + " −" + a[3]
+              : tr("出售", "Sell") + " +" + a[4],
+          )
+        : m === "store"
+          ? btn(1, tr("存入", "Store")) + " " + btn(-1, tr("取出", "Take"))
+          : m === "plant"
+            ? btn(1, tr("播种", "Plant"))
+            : tr("✉ 种子", "✉ Seeds"));
+    if (m === "bag")
+      panel.innerHTML +=
+        "<p>" +
+        tr("收获图鉴 ", "Harvest journal ") +
+        D.found.length +
+        "/60</p>";
+  }
+  function trade(f) {
+    let j = sel,
+      a = crops[j >= 120 ? j - 60 : j % 60],
+      v = D.inv;
+    if (((mode === "shop" && j < 60) || (mode === "store" && f < 0)) && full(j))
+      return toast(tr("背包已满", "Bag full"));
+    if (
+      mode === "store" &&
+      f > 0 &&
+      !D.store[j] &&
+      count(D.store) >= (D.owned.includes(4) ? 122 : 80)
+    )
+      return toast(tr("仓库已满", "Storage full"));
+    if (mode === "shop" && j < 60) {
+      if (D.money < a[3]) return toast(tr("金币不足", "Not enough coins"));
+      D.money -= a[3];
+      v[j]++;
+    } else if (mode === "store" && f < 0) {
+      if (!D.store[j]) return toast(tr("仓库没有此物", "None stored"));
+      v[j]++;
+      D.store[j]--;
+    } else {
+      if (!v[j])
+        return toast(
+          tr("背包里没有，过桥去买种子", "Empty · Buy seeds across the bridge"),
+        );
+      v[j]--;
+      if (mode === "shop") D.money += a[4];
+      if (mode === "store") D.store[j]++;
+      if (mode === "plant") {
+        D.plots[near] = { k: j, age: 0, wet: wetDay(), need: days(j) };
+        grow();
+        bend = 1;
+        show("");
+        return;
+      }
+    }
+    show(mode, j);
+  }
+  function act() {
+    if (mode || near === null) return;
+    if (near === "pick" || near === "fish") {
+      let j = near === "pick" ? 120 : 121;
+      if (full(j)) return toast(tr("背包已满", "Bag full"));
+      D.inv[j]++;
+      if (j === 120) D.picked++;
+      else D.fish++;
+      bend = 1;
+      toast("+1 " + crops[j - 60][D.en]);
+      update();
+      return;
+    }
+    if (near === "sleep") {
+      D.day++;
+      D.clock = 0;
+      D.fish = 0;
+      D.picked = 0;
+      for (let d of D.plots)
+        if (d?.wet) {
+          d.age++;
+          d.wet = false;
+        }
+      if (wetDay()) for (let d of D.plots) if (d) d.wet = true;
+      toast(tr("早安！", "Good morning!"));
+    } else if (typeof near === "string") return show(near);
+    else {
+      let d = D.plots[near];
+      if (!d)
+        return show(
+          "plant",
+          max(
+            0,
+            D.inv.slice(0, 60).findIndex((x) => x),
+          ),
+        );
+      if (d.age >= (d.need || 2)) {
+        if (full(d.k + 60)) return toast(tr("背包已满", "Bag full"));
+        D.inv[d.k + 60]++;
+        if (!D.found.includes(d.k)) {
+          D.found.push(d.k);
+          if (D.found.length === 60) D.money += 600;
+        }
+        toast(
+          D.found.length === 60
+            ? tr("图鉴全收集！", "Journal complete!")
+            : "+1 " + crops[d.k][D.en],
+        );
+        D.plots[near] = [1, 5, 32, 34].includes(d.k)
+          ? { k: d.k, age: 1, need: 2, wet: wetDay() }
+          : null;
+      } else if (d.wet)
+        return toast(tr("去木屋门前睡一觉", "Sleep at the cottage door"));
+      else {
+        d.wet = true;
+        watering = 1;
+        if (D.owned.includes(3))
+          for (let q of D.plots) if (q && q.age < (q.need || 2)) q.wet = true;
+      }
+      bend = 1;
+    }
+    grow();
+    update();
+  }
+  lang.onclick = () => {
+    note.hidden = true;
+    D.en = 1 - D.en;
+    show(mode, sel);
+  };
+  help.onclick = () => show("help");
+  bag.onclick = () => show(mode ? "" : "bag");
+  use.onclick = act;
+  veil.onclick = (e) => {
+    if (e.target === veil) show("");
+  };
+  onkeydown = (e) => {
+    keys[e.code] = 1;
+    if (e.repeat) return;
+    if (e.code === "Escape") show("");
+    if (e.code === "KeyB") bag.click();
+    if (e.code === "KeyE") act();
+  };
+  onkeyup = (e) => (keys[e.code] = 0);
+  onblur = () => {
+    keys = {};
+    joy = [0, 0];
+  };
+  c.onpointerdown = (e) => c.setPointerCapture(e.pointerId);
+  c.onpointermove = (e) => {
+    if (c.hasPointerCapture(e.pointerId)) {
+      yaw -= e.movementX * 0.006;
+      pitch = max(0.13, min(1.25, pitch + e.movementY * 0.005));
+    }
+  };
+  c.onwheel = (e) => (zoom = max(2.7, min(8, zoom + e.deltaY * 0.004)));
+  pad.onpointerdown = (e) => {
+    pad.setPointerCapture(e.pointerId);
+    pad.onpointermove(e);
+  };
+  pad.onpointermove = (e) => {
+    if (!pad.hasPointerCapture(e.pointerId)) return;
+    let r = pad.getBoundingClientRect(),
+      x = e.clientX - r.x - 53,
+      y = e.clientY - r.y - 53,
+      l = max(35, hypot(x, y));
+    joy = [x / l, y / l];
+    dot.style.transform =
+      "translate(" + (35 * x) / l + "px," + (35 * y) / l + "px)";
+  };
+  pad.onlostpointercapture = () => {
+    joy = [0, 0];
+    dot.style.transform = "";
+  };
+  function free(x, z) {
+    return (
+      abs(x) < 17 &&
+      abs(z) < 16 &&
+      (abs(x + 6) > 2.12 || abs(z - 1) < 1.05) &&
+      !walls.some(([a, b, w, h]) => abs(x - a) < w && abs(z - b) < h)
+    );
+  }
+  let last = 0;
+  const rainPositions = new Float32Array(480 * 3);
+  for (let i = 0; i < rainPositions.length; i++)
+    rainPositions[i] = rand() * 20 - 10;
+  const rainGeo = new T.BufferGeometry();
+  rainGeo.setAttribute("position", new T.BufferAttribute(rainPositions, 3));
+  const rain = new T.Points(
+    rainGeo,
+    new T.PointsMaterial({
+      color: 0xf2fbff,
+      size: 0.049,
+      transparent: true,
+      opacity: 0.8,
+    }),
+  );
+  S.add(rain);
+  let savedMinute = -1;
+  function weather(dt, t, p) {
+    if (!mode && !document.hidden) D.clock += dt;
+    if (!mode && D.clock >= 1800) {
+      let old = near;
+      near = "sleep";
+      act();
+      near = old;
+    }
+    let minute = Math.floor(D.clock / 30);
+    if (savedMinute !== minute) {
+      savedMinute = minute;
+      save();
+    }
+    let cold = season() === 3,
+      light = min(1, max(0, 1.6 - D.clock / 1050));
+    mats[0xa9bb56].color.set(
+      [0xa9bb56, 0x8caf49, 0xd5a655, 0xe0e6db][season()],
+    );
+    mats[0x8fa335].color.set(
+      [0x8fa335, 0x609249, 0xcd6729, 0xcbd4c7][season()],
+    );
+    sun.intensity = (wetDay() ? 1 : 2.05) * light;
+    S.children[0].intensity = 1.05 + 0.79 * light;
+    S.background
+      .set(wetDay() ? 0x99aab9 : 0x87b6cb)
+      .multiplyScalar(0.25 + 0.75 * light);
+    S.fog.color.copy(S.background);
+    rain.visible = wetDay();
+    if (rain.visible) {
+      rain.position.copy(p);
+      for (let i = 1; i < rainPositions.length; i += 3) {
+        rainPositions[i] -= dt * (cold ? 1 : 8);
+        if (rainPositions[i] < -1) rainPositions[i] = 9;
+      }
+      rainGeo.attributes.position.needsUpdate = true;
+    }
+    mats[0x589da7].color
+      .set(0x589da7)
+      .multiplyScalar(1 + 0.06 * sin(t * 0.002));
+  }
+  function frame(t) {
+    let dt = min(0.06, (t - last) / 1000);
+    last = t;
+    let p = bunny.position,
+      u =
+        joy[0] +
+        Number(!!(keys.KeyD || keys.ArrowRight)) -
+        Number(!!(keys.KeyA || keys.ArrowLeft)),
+      v =
+        joy[1] +
+        Number(!!(keys.KeyS || keys.ArrowDown)) -
+        Number(!!(keys.KeyW || keys.ArrowUp)),
+      l = hypot(u, v);
+    if (l > 0.1 && !mode) {
+      let a = yaw + Math.atan2(-u, -v),
+        s = dt * (keys.ShiftLeft ? 6 : 3.6) * min(l, 1),
+        x = p.x - s * sin(a),
+        z = p.z - s * cos(a);
+      if (free(x, p.z)) p.x = x;
+      if (free(p.x, z)) p.z = z;
+      bunny.rotation.y = a;
+      step += s * 3.2;
+    } else step = 0;
+    p.y =
+      abs(p.x + 6) < 2.55 && abs(p.z - 1) < 1.18
+        ? 0.07 + 0.32 * cos(((p.x + 6) * PI) / 5.1)
+        : 0;
+    bend = max(0, bend - dt * 1.9);
+    watering = max(0, watering - dt * 1.9);
+    can.visible = watering > 0;
+    body.rotation.x = -sin(bend * PI) * 0.67;
+    body.position.y = 0.052 * abs(sin(step)) + 0.009 * sin(t * 0.003);
+    head.rotation.y = 0.16 * sin(t * 0.001);
+    for (let [leg, arm, ear, i] of limbs) {
+      leg.rotation.x = i * 0.72 * sin(step);
+      arm.rotation.x = -leg.rotation.x * 0.8 + sin(bend * PI);
+      ear.rotation.x = 0.08 * sin(t * 0.004) + 0.15 * sin(step);
+    }
+    let target = p.clone();
+    target.y += 1.56;
+    let r = zoom;
+    for (let q = 0.6; q < zoom; q += 0.18) {
+      if (
+        walls.some(
+          ([a, b, w, h]) =>
+            w > 2 &&
+            abs(p.x + q * sin(yaw) * cos(pitch) - a) < w - 0.22 &&
+            abs(p.z + q * cos(yaw) * cos(pitch) - b) < h - 0.22,
+        )
+      ) {
+        r = max(0.65, q - 0.12);
+        break;
+      }
+    }
+    C.position.set(
+      p.x + r * sin(yaw) * cos(pitch),
+      target.y + r * sin(pitch),
+      p.z + r * cos(yaw) * cos(pitch),
+    );
+    C.lookAt(target);
+    if (!mode) {
+      near = null;
+      let best = 2;
+      ring.visible = false;
+      for (let [x, z, n] of spots) {
+        if ((n === "pick" && D.picked) || (n === "fish" && D.fish >= 3))
+          continue;
+        let d = hypot(p.x - x, p.z - z);
+        if (d < best && d < (typeof n === "number" ? 1.16 : 2)) {
+          near = n;
+          best = d;
+          ring.visible = typeof n === "number";
+          ring.position.set(x, 0.14, z);
+        }
+      }
+      use.hidden = near === null;
+      if (near !== null) use.textContent = "E · " + label(near);
+    }
+    weather(dt, t, p);
+    R.render(S, C);
+    requestAnimationFrame(frame);
+  }
+  update();
+  requestAnimationFrame(frame);
+</script>
