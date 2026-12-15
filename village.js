@@ -86,15 +86,11 @@ const village = (() => {
     el("options").innerHTML = gear;
     el("options").ariaLabel = tr("设置", "Settings");
     el("help").ariaLabel = tr("田园手记", "Field notes");
-    el("vSettings").innerHTML = gear + tr("设置", "Settings");
-    el("vDay").textContent =
-      date +
-      "　·　" +
-      (durable
-        ? tr("自动存档", "Autosave")
-        : tr("无法存档", "Save unavailable"));
-    el("coverBrand").textContent = tr("M O S S B R O O K", "苔 溪 小 屋");
-    el("begin").textContent = tr("回到田园　→", "Enter meadow　→");
+    el("vSettings").innerHTML = icon('<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M13 2h6l1 4 3 1 4-1 3 5-3 3v4l3 3-3 5-4-1-3 1-1 4h-6l-1-4-3-1-4 1-3-5 3-3v-4l-3-3 3-5 4 1 3-1z M21 16a5 5 0 1 0-10 0 5 5 0 1 0 10 0"/>');
+    el("vSettings").ariaLabel = tr("设置", "Settings");
+    el("vDay").textContent = durable ? date : tr("无法存档", "Save unavailable");
+    el("begin").textContent = el("cover").dataset.resume === "true"
+      ? tr("继续游戏", "Continue") : tr("开始游戏", "Start game");
     el("hint").hidden = D.hints === false;
   }
   function prompt(text) {

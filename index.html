@@ -192,44 +192,6 @@
     }
   }
 
-  #cover {
-    position: fixed;
-    inset: 0;
-    z-index: 10;
-    background:
-      linear-gradient(90deg, #251a11a6, transparent 54%),
-      url(assets/ui/meadow.webp) 43% center/cover;
-    display: flex;
-    align-items: flex-start;
-    flex-direction: column;
-    justify-content: center;
-    padding: 6vw;
-    color: #fff6da;
-  }
-  #cover[hidden] {
-    display: none;
-  }
-  #cover h1 {
-    margin: 0;
-    font-size: clamp(36px, 6vw, 86px);
-    letter-spacing: 0.04em;
-    text-shadow: 0 3px 15px #33221466;
-  }
-  #cover strong {
-    letter-spacing: 0.32em;
-    font-size: 13px;
-  }
-  #begin {
-    margin-top: 24px;
-    padding: 14px 35px;
-    background: #fff1cf;
-    color: #503826;
-  }
-  #coverLang {
-    position: absolute;
-    top: 5%;
-    right: 4%;
-  }
   #veil:not([hidden]) {
     display: flex;
     justify-content: center;
@@ -276,16 +238,6 @@
       font-size: 18px;
     }
   }
-  @media (orientation: portrait) {
-    #cover {
-      justify-content: end;
-      padding: 0 7vw 8vh;
-      background:
-        linear-gradient(0deg, #352114db, transparent 55%),
-        url(assets/ui/meadow.webp) 38% center/cover;
-    }
-  }
-
   @media (min-width: 851px) {
     #veil:not([data-view="help"]) article {
       height: min(74vh, 545px);
@@ -343,12 +295,19 @@
     color: #536537;
   }
 </style>
-<link rel="stylesheet" href="village.css?v=4.4" />
+<link rel="stylesheet" href="village.css?v=4.5" />
 <section id="cover">
-  <strong id="coverBrand">MOSSBROOK</strong>
+  <div class="pasture" aria-hidden="true">
+    <i class="mist"></i><i class="mist"></i>
+    <i class="glint"></i><i class="glint"></i>
+    <i class="fall"></i><i class="fall"></i>
+  </div>
   <h1 id="gameTitle">苔溪小屋</h1>
-  <span id="vDay"></span><button id="begin">回到田园 →</button
-  ><button id="vSettings"></button><button id="coverLang">EN</button>
+  <div class="homeActions">
+    <button id="begin">开始游戏</button>
+    <span id="vDay"></span>
+  </div>
+  <div class="homeTools"><button id="vSettings" aria-label="设置"></button><button id="coverLang">EN</button></div>
 </section>
 
 <canvas id="c"></canvas>
@@ -377,7 +336,7 @@
 </div>
 <div id="note" class="pill" hidden></div>
 <script src="backpack.js?v=4.4"></script>
-<script src="village.js?v=4.4"></script>
+<script src="village.js?v=4.5"></script>
 <script src="three.min.js"></script>
 <script src="rabbit.js?v=2.0.1"></script>
 <script src="rabbit-materials.js?v=3.0"></script>
@@ -1526,8 +1485,12 @@
   D.plots[3] = { k: 8, age: 2 };
   D.inv[0] = 3;
   D.inv[6] = 2;
+  D.started = false;
   try {
-    Object.assign(D, JSON.parse(localStorage.moss1 || "{}"));
+    const saved = JSON.parse(localStorage.moss1 || "{}");
+    Object.assign(D, saved);
+    D.started = saved.started ?? !!saved.day;
+    cover.dataset.resume = String(saved.started ?? !!saved.day);
   } catch {}
   liteGraphics = !!D.lite;
   resize();
@@ -1944,10 +1907,10 @@
     mushrooms.visible = !D.picked;
     coverLang.textContent = tr("EN", "中文");
     gameTitle.textContent = tr("苔溪小屋", "Mossbrook");
-    begin.textContent = tr("回到田园 →", "Enter meadow →");
+
     lang.textContent = tr("EN", "中文");
-    village.hud();
     save();
+    village.hud();
   }
   const lanterns = group(S),
     bench = group(S, 2, 0, 6),
@@ -2470,7 +2433,45 @@
   };
   coverLang.onclick = () => lang.click();
   begin.onclick = () => {
+    if (cover.hidden || mode) return;
+    D.started = true;
+    save();
+    cover.inert = true;
     cover.hidden = true;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      cover.classList.add("leaving");
+      setTimeout(() => cover.classList.remove("leaving"), 780);
+    }
+    // Short wind and bird call, initiated by the player's gesture.
+    if (D.volume !== 0) try {
+      const ac = new AudioContext(), out = ac.createGain(), t = ac.currentTime;
+      out.gain.value = (D.volume ?? 65) / 100;
+      out.connect(ac.destination);
+      const b = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate);
+      const data = b.getChannelData(0);
+      let wind = 0;
+      for (let i = 0; i < data.length; i++) {
+        wind = .97 * wind + .03 * (Math.random() - .5);
+        data[i] = wind * .8 * Math.sin(Math.PI * i / data.length);
+      }
+      const air = ac.createBufferSource();
+      air.buffer = b;
+      air.connect(out);
+      air.onended = () => ac.close();
+      air.start();
+      for (const [delay, pitch] of [[.48,1850],[.68,2180],[1.97,1620]]) {
+        const bird = ac.createOscillator(), env = ac.createGain(), at = t + delay;
+        bird.frequency.setValueAtTime(pitch, at);
+        bird.frequency.exponentialRampToValueAtTime(pitch * 1.33, at + .08);
+        bird.frequency.exponentialRampToValueAtTime(pitch * .93, at + .17);
+        env.gain.setValueAtTime(0, at);
+        env.gain.linearRampToValueAtTime(.023, at + .04);
+        env.gain.linearRampToValueAtTime(0, at + .18);
+        bird.connect(env).connect(out);
+        bird.start(at);
+        bird.stop(at + .19);
+      }
+    } catch {}
     last = performance.now();
   };
   onkeydown = (e) => {

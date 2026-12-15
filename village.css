@@ -4,14 +4,6 @@
   --rust: #af4c23;
   --cream: #ffedcc;
 }
-#cover {
-  background:
-    linear-gradient(105deg, #2529169e, transparent 58%),
-    url(assets/ui/meadow.webp) center/cover;
-  padding: 8vw;
-  gap: 12px;
-}
-#cover:before,
 #village:after {
   content: "";
   position: absolute;
@@ -21,24 +13,6 @@
   opacity: 0.085;
   mix-blend-mode: multiply;
   border-radius: inherit;
-}
-#cover h1 {
-  font-weight: 900;
-  font-size: clamp(48px, 7.7vw, 112px);
-  line-height: 1.24;
-  letter-spacing: 0.055em;
-  text-shadow:
-    0 5px #713e20,
-    0 8px 24px #29180155;
-}
-#coverBrand {
-  color: #fff1ce;
-  font-size: clamp(13px, 1.35vw, 22px) !important;
-}
-#vDay {
-  color: #fff8d8;
-  text-shadow: 0 2px 5px #271804;
-  font-weight: 700;
 }
 #cover button,
 #options,
@@ -55,17 +29,6 @@
   justify-content: center;
   gap: 7px;
 }
-#cover button {
-  box-shadow: 0 4px #693c24aa;
-}
-#begin,
-#vSettings {
-  width: clamp(205px, 20vw, 310px);
-  height: clamp(45px, 6.8vh, 64px);
-  font-size: clamp(16px, 1.25vw, 22px);
-  border-radius: 17px 22px 14px 22px;
-}
-#vSettings,
 #options,
 #bag {
   background: #536736;
@@ -549,17 +512,6 @@ kbd {
   #village strong {
     font-size: 1.55em;
   }
-  #cover {
-    align-items: center;
-    justify-content: flex-end;
-    padding: 0 0 7vh;
-    background:
-      linear-gradient(0deg, #291a10ab, transparent 51%),
-      url(assets/ui/meadow.webp) 39% center/cover;
-  }
-  #begin {
-    margin-top: 8px;
-  }
 }
 @media (max-height: 540px) and (orientation: landscape) {
   #village {
@@ -586,14 +538,6 @@ kbd {
   }
   .specimen {
     width: 22vh;
-  }
-  #cover {
-    gap: 5px;
-  }
-  #begin,
-  #vSettings {
-    height: 39px;
-    margin-top: 5px;
   }
 }
 @media (max-width: 470px) {
@@ -661,24 +605,8 @@ kbd {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #gameTitle {
-    animation: morningTitle 0.85s cubic-bezier(0.2, 0.8, 0.3, 1) both;
-  }
-  #coverBrand {
-    animation: morningTitle 0.62s ease-out both;
-  }
   #use:not([hidden]) {
     animation: promptRise 0.18s ease-out;
-  }
-}
-@keyframes morningTitle {
-  from {
-    opacity: 0.2;
-    translate: 0 14px;
-  }
-  to {
-    opacity: 1;
-    translate: 0 0;
   }
 }
 @keyframes promptRise {
@@ -690,4 +618,58 @@ kbd {
     opacity: 1;
     translate: 0 0;
   }
+}
+
+/* V4.5 illustrated title */
+#cover {position:fixed;inset:0;z-index:10;overflow:hidden;background:#4695c3;--round:clamp(40px,8.6vmin,82px)}
+#cover.leaving {display:block;pointer-events:none;animation:enterField .75s both}
+@keyframes enterField {from,18%{opacity:1}to{opacity:0}}
+.pasture {position:absolute;inset:0;background:url(assets/ui/home.webp) center/100% 100% no-repeat}
+#gameTitle {position:absolute;top:7%;left:50%;margin:0;width:min(50vw,87vh);aspect-ratio:2;translate:-50% 0;background:url(assets/ui/title.webp) center/contain no-repeat;font-size:0;filter:drop-shadow(0 .45vh 0 #3b281645);animation:breathe 5s ease-in-out infinite alternate}
+@keyframes breathe {to{transform:translateY(-.75vh)}}
+.homeActions,.homeTools {position:absolute;display:flex;align-items:center;flex-direction:column;gap:1.35vh}
+.homeActions {bottom:5%;left:50%;translate:-50% 0}
+.homeTools {top:4%;right:2%}
+#cover button {background:var(--pulp),#ffeac5;background-blend-mode:soft-light;color:#633a21;border:clamp(1.5px,.25vh,3px) solid #4b2b19;box-shadow:inset 0 3px #fff7dd,0 .42vh #bb8658,0 .62vh #452718,0 1vh 1vh #43270e42;transition:transform .22s,background-color .2s;padding:0;font-weight:900}
+#cover .homeTools button {width:var(--round);height:var(--round);border-radius:50%;font-size:calc(var(--round)*.36);color:#875136}
+#cover #vSettings svg {width:66%;height:66%}
+#cover #begin {border-radius:4em 4.5em 4em 4.3em;font-size:clamp(17px,min(2.55vw,4.4vh),47px);height:2.4em;min-width:7.9em;padding:0 .85em;gap:.43em;white-space:nowrap}
+#begin:before,.fall {content:"";display:block;width:1.22em;height:.84em;background:linear-gradient(155deg,transparent 46%,#61301b 48% 51%,transparent 53%),#a55f37;border:1px solid #683314;border-radius:95% 0 95% 0;transform:rotate(-17deg)}
+#cover button:hover,#cover button:focus-visible {transform:translateY(-4px) scale(1.035);background-color:#fff5d8}
+#cover button:active {transform:translateY(2px)}
+#vDay {font-size:clamp(14px,3.15vh,34px);font-weight:900;color:#fff3d4;text-shadow:0 2px 3px #281603;paint-order:stroke fill;-webkit-text-stroke:.13em #422516;white-space:nowrap}
+.pasture i {position:absolute;pointer-events:none}
+.mist {left:90.6%;top:35%;width:2%;height:3%;border-radius:50%;background:#fff4d4;filter:blur(.55vh);animation:smoke 6s infinite both}
+.mist+.mist {animation-delay:-3s}
+@keyframes smoke {0%,100%{opacity:0}30%{opacity:.52}to{transform:translate(160%,-330%) scale(2.4)}}
+.glint {left:9%;top:68%;width:2%;height:.35%;border-radius:50%;background:white;box-shadow:0 0 6px #ffefa3;animation:shine 3.4s infinite}
+.glint+.glint {left:12%;top:71%;animation-delay:-2s}
+@keyframes shine {0%,65%,100%{opacity:0;transform:scaleX(.15)}80%{opacity:1;transform:scaleX(1.25)}}
+.fall {left:10%;top:14%;font-size:2vmin;background-color:#e59c25;animation:drift 14s linear infinite}
+.fall+.fall {left:17%;top:6%;animation-delay:-7s}
+@keyframes drift {0%,65%,100%{opacity:0}6%,54%{opacity:.93}20%{transform:translate(6vw,15vh) rotate(130deg)}40%{transform:translate(-3vw,32vh) rotate(220deg)}65%,100%{transform:translate(4vw,62vh) rotate(460deg)}}
+@media(max-aspect-ratio: 3/2) {
+ .pasture {left:auto;right:0;width:min(150vh,115vw)}
+ .homeActions {left:55%}
+ #gameTitle {width:62vw}
+}
+@media(min-aspect-ratio: 2/1) {
+ .pasture {top:auto;height:min(50vw,117vh)}
+ #gameTitle {width:69vh;top:3%}
+}
+@media(max-aspect-ratio: 1/1) {
+ .pasture {left:50%;width:100%;height:max(100%,135vw);top:50%;translate:-50% -50%;background-image:url(assets/ui/tall.webp)}
+ #gameTitle {width:min(93vw,56vh);top:12%}
+ .homeTools {flex-direction:row;right:4%;top:2%;gap:12px}
+ .homeActions {left:50%;bottom:5%}
+ #cover #begin {font-size:clamp(20px,5.6vw,3.5vh)}
+ #vDay {font-size:clamp(16px,4.6vw,2.65vh)}
+ .mist {left:89%;top:55%}
+ .glint {left:11%;top:69%}
+ .glint+.glint {left:14%;top:70%}
+ .fall,.fall+.fall {top:40%}
+}
+@media(prefers-reduced-motion:reduce) {
+ #cover *,#cover {animation:none!important;transition:none!important}
+ .pasture i {display:none}
 }
