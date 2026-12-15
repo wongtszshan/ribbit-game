@@ -338,6 +338,7 @@
 <script src="backpack.js?v=4.4"></script>
 <script src="village.js?v=4.5"></script>
 <script src="three.min.js"></script>
+<script src="lighting.js?v=5.0"></script>
 <script src="rabbit.js?v=2.0.1"></script>
 <script src="rabbit-materials.js?v=3.0"></script>
 <script>
@@ -2621,7 +2622,7 @@
     butterflies.push(o);
   }
   function atmosphere(t) {
-    fireflies.position.set(0.56 * sin(t), 0.19 * sin(2 * t), 0.5 * cos(t));
+
     plume.forEach((o, i) => {
       let f = (i / 7 + t * 0.18) % 1;
       o.position.set(6.59 + f * f * 2, 5.55 + f * 2.4, -8.5);
@@ -2656,6 +2657,7 @@
   );
   S.add(rain);
   let savedMinute = -1;
+  const valley = valleyLighting();
   function weather(dt, t, p) {
     if (cover.hidden && !mode && !document.hidden) D.clock += dt;
     if (!mode && !trip && D.clock >= 1800) {
@@ -2673,13 +2675,10 @@
       save();
     }
     let cold = season() === 3,
-      light = min(1, max(0, 1.6 - D.clock / 1050));
+      light = valley.update(t*.001,cold);
     sky.position.copy(C.position);
     sky.position.y += 13;
     clockU.value = t * 0.001;
-    sky.material.color
-      .set(wetDay() ? 0x9fafc1 : 0xffffff)
-      .multiplyScalar(0.18 + 0.82 * light);
     field.color.set([0xffffff, 0xd4ffa8, 0xffca83, 0xffffff][season()]);
     field.emissive.set(cold ? 0x909ba2 : 0x000000);
     grassMat.visible = !cold;
@@ -2687,17 +2686,6 @@
       .set([0xffffff, 0xdfffbe, 0xff9a57, 0xeafaff][season()])
       .multiplyScalar(0.35 + 0.65 * light);
     shrubMat.color.set([0xffffff, 0xe4f6b6, 0xffbb72, 0xe1eeff][season()]);
-    sun.intensity = (wetDay() ? 1 : 2.05) * light;
-    S.children[0].intensity = 0.52 + 0.76 * light;
-    sun.position.set(bunny.position.x - 14, 20, bunny.position.z + 9);
-    sun.target.position.set(bunny.position.x, 0, bunny.position.z);
-    sun.target.updateMatrixWorld();
-
-    S.background
-      .set(wetDay() ? 0x99aab9 : 0x87b6cb)
-      .multiplyScalar(0.25 + 0.75 * light);
-    S.fog.color.set(0xf8edbf).multiplyScalar(0.26 + 0.74 * light);
-    fill.intensity = 0.24 + 0.52 * light;
     rain.visible = wetDay();
     if (rain.visible) {
       rain.position.copy(p);
@@ -3264,7 +3252,7 @@
     }
     weather(dt, t, p);
     atmosphere(t * 0.001);
-    R.render(S, C);
+    valley.draw();
     requestAnimationFrame(frame);
   }
   update();
