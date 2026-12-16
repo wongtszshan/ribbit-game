@@ -342,7 +342,8 @@
 <script src="landscape.js?v=5.3"></script>
 <script src="stream.js?v=5.3"></script>
 <script src="market.js?v=5.1"></script>
-<script src="lighting.js?v=6.2"></script>
+<script src="botany.js?v=6.4"></script>
+<script src="lighting.js?v=6.4"></script>
 <script src="rabbit.js?v=2.0.1"></script>
 <script src="rabbit-materials.js?v=3.0"></script>
 <script>
@@ -890,7 +891,7 @@
       B(wing, wood, 0.36, 1.21 + 0.53 * j, 0.035, 0.81, 0.048, 0.046);
   }
   E(sails, wood, 0, 0, 0.13, 0.31);
-  for (let x of [-2.9, 4.7])
+  if(artStudy) for (let x of [-2.9, 4.7])
     for (let i = 0; i < 23; i++) {
       let z = -26 + (i % 6) * 0.63,
         u = x + Math.floor(i / 6) * 0.69,
@@ -980,7 +981,7 @@
   }
   for (let x of [25, 30, 34]) for (let z of [-9, 8, 16]) oak(x, z, 0.88);
   const oldBed=flowerStudy?group(world):world;
-  for (let i = 0; i < 13; i++) {
+  if(artStudy) for (let i = 0; i < 13; i++) {
     let x = 26 + sin(i * 3) * 3,
       z = -1 + cos(i * 2) * 2;
     for (let j = 0; j < 9; j++) {
@@ -1417,6 +1418,7 @@
 
   for (let i = 0; i < 8; i++)
     spots.push([-25 - 3.8 * (i % 3), 5 + Math.floor(i / 3) * 4.44, "orchard"]);
+  const plants=artStudy?null:createBotany();
   function grow() {
     beds.forEach((p, i) => {
       p.clear();
@@ -1443,6 +1445,7 @@
             E(a, 0xd89b53, 0, 0, 0, 0.067);
             continue;
           }
+          if(plants){plants.crop(a,d,x,z);continue}
           for (let j of [-1, 1])
             E(a, green, 0.089 * j, 0.224, 0, 0.08, 0.18, 0.054).rotation.z =
               -j * 0.68;
@@ -1638,6 +1641,7 @@
         v = z + rand() * 1.52 - 0.75,
         h = rand() * 0.45 + 0.22;
       if (road(u, v) < 0 || stream.distance(u,v) < .27) continue;
+      if(!artStudy){rand();continue}
       let k = [0xfff6df, 0xf69278, 0xffbc28][i % 3];
       L(world, green, u, h / 2, v, 0.012, h);
       for (let j = -1; j < 2; j += 2)
@@ -3120,19 +3124,18 @@
     atmosphere(t * 0.001);
     rivers.animate(t * .001, p);
     studyFrame?.();
+    plants?.tick(p);
     valley.draw();
     requestAnimationFrame(frame);
   }
   update();
   requestAnimationFrame(frame);
-  if (artStudy) {
-    const module = document.createElement("script");
-    module.src = "meadow-study.js?v=6.2";
-    if(flowerStudy)module.onload=()=>{
-      const plants=document.createElement("script");
-      plants.src="flower-study.js?v=6.3";
-      document.body.append(plants);
-    }
-    document.body.append(module);
+</script>
+<script src="meadow-study.js?v=6.4"></script>
+<script>
+  if(flowerStudy){
+    const plantsModule=document.createElement("script");
+    plantsModule.src="flower-study.js?v=6.3";
+    document.body.append(plantsModule);
   }
 </script>

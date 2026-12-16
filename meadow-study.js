@@ -385,7 +385,7 @@
       parent.add(mesh);
     }
   }
-  batch(patch, extra);
+  if(artStudy)batch(patch, extra);
   batch(detail, finishing);
   const gouache = new T.Group(),
     forks = new T.Group();
@@ -585,7 +585,7 @@
   const panel = document.createElement("div");
   panel.style.cssText =
     "position:fixed;bottom:11%;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:5px;background:#332616c9;border-radius:24px;white-space:nowrap;z-index:3";
-  document.body.append(panel);
+  if(artStudy)document.body.append(panel);
   function button(label, fn) {
     const b = document.createElement("button");
     b.textContent = label;
@@ -678,6 +678,27 @@
     leafMat.emissiveIntensity = 0.4;
     mats[0xffb53b].emissiveIntensity = 1.5;
   };
+  // Preserve the game clock, seasons, lamp cycle, wet ground and user settings.
+  if (!artStudy) {
+    switchLook(true,true,true)
+    const ambient=new T.Color()
+    studyFrame=()=>{
+      sunRay.value.subVectors(sun.position,sun.target.position).normalize()
+      const daylight=T.MathUtils.smoothstep(sun.intensity,.55,1.95)
+      S.fog.density*=1-.43*daylight
+      S.fog.color.lerp(ambient.set(0xbbd8d2),daylight*.63)
+      hemi.color.lerp(ambient.set(0xb8dafa),daylight*.76)
+      fill.color.lerp(ambient.set(0x9ac0ed),daylight*.82)
+      fill.intensity*=1-.29*daylight
+      sun.intensity*=1+.29*daylight
+      grass.color.copy(grassMat.color).multiply(ambient.set(0xf3efaa))
+      grass.visible=grassMat.visible
+      leafMat.emissiveIntensity*=.59
+      field.color.multiply(ambient.set(0xfff4d4))
+      gouache.visible=true
+    }
+    return
+  }
   const originalWeather = weather;
   weather = (dt, t, p) => {
     D.clock = (hour - 6) * 120;

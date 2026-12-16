@@ -270,7 +270,7 @@ function forestPass(beams) {
       #include <colorspace_fragment>
     }`,
   });
-  if (artStudy) mat.onBeforeCompile = shader => studyGrade?.(shader);
+  mat.onBeforeCompile = shader => studyGrade?.(shader);
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), mat);
   quad.frustumCulled = false;
   pass.add(quad);
