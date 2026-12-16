@@ -1,4 +1,4 @@
-function createPlushRabbit() {
+function createPlushRabbit(customHead=false) {
   const T = THREE,
     V = T.Vector3,
     pi = Math.PI,
@@ -236,7 +236,7 @@ function createPlushRabbit() {
     }
     face.needsUpdate = true;
   }
-  paint(false);
+  if(!customHead) paint(false);
   let hips = bone(root, "Pelvis", 0, 0.56, 0),
     body = bone(hips, "Spine", 0, 0.54, 0),
     neck = bone(body, "Neck", 0, 0.739, 0),
@@ -273,6 +273,7 @@ function createPlushRabbit() {
   for(const side of [-1,1])for(let j=0;j<3;j++){
     oval(body,cloth,side*(.057+.102*j),.548+.05*j,.39-.027*j,.086,.148,.059,-side*(.47+.22*j));
   }
+  if(!customHead){
   shape(
     head,
     mat(0xffffff, 0.91, face),
@@ -328,6 +329,7 @@ function createPlushRabbit() {
     lock.rotation.z = -0.35 - i * 0.32;
     lock.scale.y = i === 0 ? 1.12 : 0.88;
   }
+  }
   let bag = bone(body, "Satchel", 0, 0.23, -0.46),
     straps = put(body, new T.Group()),
     limbs = [];
@@ -343,7 +345,7 @@ function createPlushRabbit() {
     let side = s < 0 ? "L" : "R";
     let ear = bone(head, "Ear" + side, s * 0.24, 1.095, 0),
       tip = bone(ear, "Tip" + side, 0, 0.68, 0);
-    shape(
+    if(!customHead) shape(
       ear,
       mat(0xffffff, 0.86, ears),
       [
@@ -422,7 +424,7 @@ function createPlushRabbit() {
     oval(thigh,trim,0,-.166,0,.311,.095,.319);
   }
   oval(body,fur,0,-.58,-.584,.213,.206,.215);
-  for(const side of [-1,1]){
+  if(!customHead) for(const side of [-1,1]){
     for(let j=0;j<3;j++){
       const lock=oval(head,fur,side*(.835-.026*j),.49-.11*j,.005,
         .141-.014*j,.062,.098,-side*(.29+.32*j));
@@ -572,7 +574,7 @@ function createPlushRabbit() {
       ) +
       (run ? 0.071 * bounce : 0);
     let blink = seconds % 3.47 > 3.34;
-    if (blink !== last) {
+    if (!customHead && blink !== last) {
       paint(blink);
       last = blink;
     }
@@ -585,7 +587,7 @@ function createPlushRabbit() {
     pose,
     expression(i) {
       mood = i;
-      paint(last);
+      if(!customHead) paint(last);
     },
     pack(v) {
       bag.visible = straps.visible = v;

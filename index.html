@@ -344,9 +344,10 @@
 <script src="market.js?v=5.1"></script>
 <script src="botany.js?v=6.4"></script>
 <script src="lighting.js?v=6.9"></script>
-<script src="rabbit.js?v=2.0.1"></script>
+<script src="plush.js?v=4.1"></script>
+<script src="rabbit-mesh.js?v=4.1"></script>
+<script src="meadow-face.js?v=4.1"></script>
 <script src="rabbit-materials.js?v=3.0"></script>
-<script>if(new URLSearchParams(location.search).get("rabbit")==="plush")document.write('<script src="plush.js?v=2"><\/script>')</script>
 <script>
   const studioName = new URLSearchParams(location.search).get("studio"), flowerStudy=studioName==="flowers",artStudy=flowerStudy||studioName==="a03";
   let studyFocus=null;
@@ -1195,19 +1196,29 @@
   }
   // The studio faces +Z. Keep the game's -Z navigation and collision origin.
   const bunny = group(S, 0, 0, 8),
-    rabbit = dressRabbit(typeof createPlushRabbit === "function" ? createPlushRabbit() : createRabbit());
+    rabbit = dressRabbit(createPlushRabbit(true));
+  const headBone=rabbit.root.getObjectByName("Head");
+  const animateFace=buildMeadowFace(meadowSkull(),headBone,true);
+  rabbit.version="4.1";
+  animateFace(0);
   rabbit.root.scale.setScalar(0.545);
   rabbit.root.rotation.y = PI;
   bunny.add(rabbit.root);
   // A small warm bounce keeps painted features readable in canopy shade.
+  const litSurfaces = new Set();
   rabbit.root.traverse((o) => {
-    if (o.isMesh)
-      o.material.onBeforeCompile = (shader) => {
+    if (o.isMesh && !litSurfaces.has(o.material)) {
+      litSurfaces.add(o.material);
+      const surface=o.material, prepare=surface.onBeforeCompile;
+      surface.onBeforeCompile = (shader, renderer) => {
+        prepare.call(surface,shader,renderer);
         shader.fragmentShader = shader.fragmentShader.replace(
           "#include <opaque_fragment>",
           "outgoingLight += diffuseColor.rgb * vec3(0.22,0.20,0.18);\n#include <opaque_fragment>",
         );
       };
+      surface.customProgramCacheKey=()=>prepare.toString()+"-rabbit";
+    }
   });
   const joint = (name) => rabbit.root.getObjectByName(name);
   const body = joint("Spine"),
@@ -3013,6 +3024,7 @@
       bend > 0 ? "plant" : step ? (keys.ShiftLeft ? "run" : "walk") : "idle";
     const phase = bend > 0 ? 1 - bend : step ? step / (2 * PI) : t * 0.00032;
     rabbit.pose(phase, gait, t * 0.001);
+    animateFace(t * 0.001);
     if (can.visible) {
       const pour = sin(watering * PI);
       body.rotation.x = 0.18 * pour;
