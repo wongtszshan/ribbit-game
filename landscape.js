@@ -167,6 +167,17 @@ function landscape() {
         c.strokeStyle = col;
         c.stroke();
       }
+      // Irregular ochre shoulders, with broken grass bleeding into the lane.
+      path.forEach((p,i)=>{
+        const q=path[i+1]||path[i-1]||p, a=Math.atan2(q.z-p.z,q.x-p.x);
+        for(const side of [-1,1]){
+          const w=side*(1.11+.13*sin(i*1.7+side));
+          c.fillStyle=sin(3*i+side)>.3?'#86954276':'#e5b974ab';
+          c.beginPath();
+          c.ellipse(p.x-w*sin(a),p.z+w*cos(a),.23+.12*cos(i),.095,a+.27*sin(i),0,2*PI);
+          c.fill();
+        }
+      });
       for (const p of path)
         for (let n = 0; n < 12; n++) {
           c.fillStyle = n % 2 ? "#ffe4ac46" : "#86522e24";
@@ -192,7 +203,8 @@ function landscape() {
   }
   function build(time, waterTint) {
     const rock = new T.DodecahedronGeometry(1, 0),
-      pine = new T.CylinderGeometry(0.034, 1, 1, 32, 5);
+      ridgeRock = new T.IcosahedronGeometry(1, 3),
+      pine = new T.CylinderGeometry(0.034, 1, 1, 32, 7);
     const needles = pine.attributes.position;
     for (let i = 0; i < needles.count; i++) {
       const x = needles.getX(i),
@@ -201,7 +213,7 @@ function landscape() {
         a = Math.atan2(x, z);
       const fringe =
         0.11 * sin(9 * a) + 0.074 * cos(15 * a) + 0.06 * sin(5 * a);
-      const r = 1 + fringe + 0.15 * sin((y + 0.5) * PI);
+      const r = 1 + fringe + 0.21 * sin((y + 0.5) * PI) + .08*cos(18*y+3*a);
       needles.setXYZ(i, x * r, y - fringe * (0.5 - y) * 0.66, z * r);
     }
     pine.computeVertexNormals();
@@ -238,13 +250,13 @@ function landscape() {
         color: k,
         map: tx,
         emissive: k,
-        emissiveIntensity: 0.21,
+        emissiveIntensity: k < 0x800000 ? 0.38 : 0.21,
       });
     }
     function stone(x, z, r, h, k) {
       const o = shape(
         world,
-        rock,
+        r > 6 ? ridgeRock : rock,
         k,
         x,
         height(x, z) - 0.12,
@@ -260,7 +272,7 @@ function landscape() {
       const a = i * 2.4,
         x = i % 3 === 0 ? 104 * sin(a) : Math.sign(cos(a)) * 104,
         z = i % 3 === 0 ? -102 : 84 * sin(a);
-      stone(x, z, 7 + rng() * 9, 6 + rng() * 15, i % 3 ? 0x819387 : 0x8c9283);
+      stone(x, z, 10 + rng() * 9, 4 + rng() * 10, i % 3 ? 0x628996 : 0x779995);
     }
     for (let i = 0; i < 35; i++) {
       const x = 49 + cos(i * 2.4) * (12 + rng() * 19),
@@ -287,6 +299,16 @@ function landscape() {
         s = 0.7 + 0.68 * rng();
       const stem = L(world, wood, x, y + 1.7 * s - 0.4, z, 0.24 * s, 4.2 * s);
       stem.userData.forest = true;
+      // Splayed roots and sloped whorls share the trunk material and sight mask.
+      for(let j=0;j<5;j++){
+        const a=i*1.87+j*2.4;
+        const root=shape(world,treeStem,wood,x+.32*s*cos(a),y+.105*s,z+.32*s*sin(a),.14*s,.85*s,.16*s);
+        root.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(cos(a),-.48,sin(a)).normalize());
+        root.userData.forest=true;
+        const arm=shape(world,treeStem,wood,x+.59*s*cos(a),y+(2.06+.24*j)*s,z+.59*s*sin(a),.117*s,1.68*s,.117*s);
+        arm.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(cos(a),.62,sin(a)).normalize());
+        arm.userData.forest=true;
+      }
       walls.push([x, z, 0.55, 0.55]);
       if (blossom) {
         for (let n = 0; n < 5; n++) {
@@ -307,16 +329,24 @@ function landscape() {
         }
       } else {
         for (let n = 0; n < 3; n++) {
+          for(let j=0;j<5;j++){
+            const a=i*1.87+n+j*2.4, reach=(1.46-.29*n)*s;
+            const bough=shape(world,twig,[0x335d47,0x50734a,0x75934e][n],
+              x+reach*cos(a),y+(2.62+1.27*n+.22*cos(i+j))*s,z+reach*sin(a),
+              reach*.69,.45*s,reach*.49);
+            bough.rotation.set(0,-a,.25*sin(j+i),'YXZ');
+            bough.userData.forest=true;
+          }
           const r = (1.99 - n * 0.4) * s;
           const o = shape(
             world,
             pine,
             [0x335d47, 0x50734a, 0x75934e][n],
             x,
-            y + (3 + n * 1.46) * s,
+            y + (4.07 + n * 1.27 + .17*sin(i+n)) * s,
             z,
             r,
-            3.87 * s,
+            3.42 * s,
             r,
           );
           o.rotation.y = i * 1.87 + n * 2.4;

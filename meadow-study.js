@@ -43,6 +43,16 @@
     );
     ctx.fill();
   }
+  // Separate seed so brush density never changes object placement.
+  for(let j=1;j<=9200;j++){
+    const x=97*sin(j*17.65), z=87*sin(j*2.719);
+    if(max(abs(x),abs(z))<17 || stream.distance(x,z)<.7)continue;
+    const a=.44*sin(x*.63+z*.28), light=cos(x*.74-z*.34)+sin(z);
+    ctx.fillStyle=light>.5?'#ffe98024':'#235c5320';
+    ctx.beginPath();
+    ctx.ellipse(x,z,.63+.37*cos(j),.16+.09*sin(j),a,0,2*PI);
+    ctx.fill();
+  }
   const painted = new T.CanvasTexture(ground);
   painted.anisotropy = 8;
   painted.colorSpace = T.SRGBColorSpace;
@@ -409,7 +419,7 @@
       trunk.getMatrixAt(i, matrix);
       matrix.decompose(parts.position, parts.quaternion, parts.scale);
       const { x, z } = parts.position;
-      if (hypot(x, z) > 37) continue;
+      if (max(abs(x),abs(z))>44 || parts.scale.x<.2) continue;
       const r = parts.scale.x,
         h = parts.scale.y;
       for (let j = 0; j < 3; j++) {
@@ -523,6 +533,14 @@
   };
   leafMat.onBeforeCompile = (s) => {
     clearSight(s);
+    s.uniforms.breeze=clockU;
+    s.vertexShader='uniform float breeze;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      #ifdef USE_INSTANCING
+        vec2 root=instanceMatrix[3].xz;
+        transformed.x+=.026*(position.y+.55)*sin(breeze*1.39+dot(root,vec2(.58,.31)));
+      #endif
+    `);
     s.uniforms.sunRay = sunRay;
     s.uniforms.paintOn = paintOn;
     s.fragmentShader =

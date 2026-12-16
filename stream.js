@@ -122,6 +122,14 @@ function makeStream() {
         float glint=smoothstep(1.37,1.61,wave)*smoothstep(.0,.45,d)*smoothstep(-.44,1.14,gleam);
         float lace=(1.-smoothstep(.012,.047,abs(d-.065-.03*bend)))*smoothstep(-.55,.54,bend);
         col+=vec3(.74,.92,.84)*(.56*glint+.37*lace);
+        // A broken line of foam follows the sampled bank. Deeper runs stay quiet.
+        float shoal=1.-smoothstep(.12,.87,d);
+        float caustic=sin(13.*across+2.*bend)+sin(8.*along+wave);
+        float ripple=abs(d-.23-.044*bend-.034*sin(7.*along));
+        col=mix(col,vec3(.46,.68,.43),.34*shoal);
+        col+=vec3(.57,.79,.64)*shoal*(.16*smoothstep(1.42,1.94,caustic)
+             +.38*(1.-smoothstep(.006,.036,ripple))*smoothstep(.13,.88,gleam));
+        col*=.81+.19*smoothstep(.0,.16,d);
         float bridge=min(abs(v.z-1.),abs(abs(v.z)-28.4));
         col*=.62+.38*smoothstep(1.05,1.76,bridge+.04*wave);
         gl_FragColor=vec4(col*tintWater,1.);
@@ -134,8 +142,8 @@ function makeStream() {
   function dress() {
     const stone = new T.DodecahedronGeometry(1, 0);
     for (const s of [-1, 1])
-      for (let i = 0; i < 28; i++) {
-        const z0 = -37 + i * 2.73 + s * 0.84 + 0.47 * sin(i * 7);
+      for (let i = 0; i < 54; i++) {
+        const z0 = -72 + i * 2.73 + s * 0.84 + 0.47 * sin(i * 7);
         if (gap(z0) < 2.38 || sin(i * 1.8 + s) < -0.56) continue;
         for (let j = 0; j < 4; j++) {
           const z = z0 + 0.34 * j,

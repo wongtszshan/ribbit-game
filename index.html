@@ -339,11 +339,11 @@
 <script src="atlas.js?v=5.4"></script>
 <script src="village.js?v=5.4"></script>
 <script src="three.min.js"></script>
-<script src="landscape.js?v=5.3"></script>
-<script src="stream.js?v=5.3"></script>
+<script src="landscape.js?v=6.9"></script>
+<script src="stream.js?v=6.9"></script>
 <script src="market.js?v=5.1"></script>
 <script src="botany.js?v=6.4"></script>
-<script src="lighting.js?v=6.4"></script>
+<script src="lighting.js?v=6.9"></script>
 <script src="rabbit.js?v=2.0.1"></script>
 <script src="rabbit-materials.js?v=3.0"></script>
 <script>
@@ -725,7 +725,15 @@
     shrub(x + cos(a) * s, z + sin(a) * s, s * 0.65, 1);
     if (s > 0.87) shrub(x - 0.87 * s * sin(a), z + 0.87 * s * cos(a), s * 0.54);
   }
-  const treeStem = new T.CylinderGeometry(0.42, 1, 1, 10);
+  const treeStem = new T.CylinderGeometry(0.42, 1, 1, 10, 5);
+  // Keep the endpoints attached to the ground and crown.
+  const woodPos = treeStem.attributes.position;
+  for(let i=0;i<woodPos.count;i++){
+    const h=woodPos.getY(i)+.5, flare=1+.32*(1-h)**8;
+    woodPos.setX(i,woodPos.getX(i)*flare+.24*sin(2*PI*h));
+    woodPos.setZ(i,woodPos.getZ(i)*flare+.18*sin(PI*h));
+  }
+  treeStem.computeVertexNormals();
   function oak(x, z, s, fruit = false) {
     const birch = !fruit && sin(x * 1.71 + z * 3.17) > 0.36;
     const bark = birch ? 0xc7b99a : dark;
@@ -1033,7 +1041,7 @@
           0.45 * sin(x * 3.1 + z * 2.9) +
           rand() * 0.7,
         d = hypot(x, z) > 15 ? trail(x, z) : road(x, z),
-        a = min(1, max(0, 0.46 - d * 2 + rand() * 0.31)),
+        a = min(1, max(0, 0.46 - (d+.094*sin(5*x+3*z)+.056*cos(11*z-7*x)+.08*sin(2*x-z))*2 + rand() * 0.31)),
         v = h * 10 + rand() * 11 - 6,
         shore = max(0, 1 - abs(stream.distance(x,z)));
       let b = (i + j * 2304) * 4;
@@ -3131,7 +3139,7 @@
   update();
   requestAnimationFrame(frame);
 </script>
-<script src="meadow-study.js?v=6.4"></script>
+<script src="meadow-study.js?v=6.9"></script>
 <script>
   if(flowerStudy){
     const plantsModule=document.createElement("script");

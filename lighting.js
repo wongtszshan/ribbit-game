@@ -7,6 +7,21 @@ function valleyLighting() {
   const wet = { value: 0 },
     beams = { value: 0 },
     tintWater = { value: new T.Color() };
+  // Two seamless painted ridges in the sky cylinder. Only the cloud layer drifts.
+  sky.material.onBeforeCompile=(s)=>{
+    s.uniforms.airTime=clockU;
+    s.fragmentShader='uniform float airTime;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+      vec2 uvSky=vMapUv;
+      float a=uvSky.x*2.0943951;
+      float h=uvSky.y;
+      vec3 skyInk=texture2D(map,uvSky+vec2(.00042*airTime,0.)).rgb;
+      float farHill=.434+.035*sin(6.*a)+.022*cos(13.*a)+.009*sin(31.*a)+.004*sin(73.*a);
+      float nearHill=.387+.022*sin(9.*a+1.)+.014*cos(17.*a)+.004*sin(67.*a);
+      skyInk=mix(skyInk,vec3(.44,.65,.69),.79*(1.-smoothstep(farHill-.002,farHill+.002,h)));
+      skyInk=mix(skyInk,vec3(.24,.47,.48),.85*(1.-smoothstep(nearHill-.002,nearHill+.002,h)));
+      diffuseColor.rgb*=skyInk;
+    `);
+  };
   brook.uniforms.tintWater = tintWater;
   // Paint damp soil in world space. Break up the reflected sky at grazing angles.
   field.onBeforeCompile = (s) => {
@@ -106,7 +121,8 @@ function valleyLighting() {
       vec2 q=projectedLeaf;
       q.x+=.055*sin(windClock*1.3+q.y*2.);
       float gaps=sin(17.*q.x+2.*sin(9.*q.y))+sin(21.*q.y+q.x*7.)+.62*sin(37.*q.x-23.*q.y);
-      if(gaps>1.36)discard;`,
+      float clearing=sin(q.x*3.4+sin(q.y*2.2))+cos(4.3*q.y-q.x);
+      if(gaps+.54*clearing>1.43)discard;`,
       );
   };
   S.children.forEach((o) => {
@@ -138,12 +154,12 @@ function valleyLighting() {
       .lerp(tint.set(0x414f79), night);
     S.fog.density = 0.019 + dawn * 0.011 + (rain ? 0.011 : 0) + night * 0.006;
     sun.color
-      .set(rain ? 0xe2edff : 0xffeabe)
+      .set(rain ? 0xe2edff : 0xffedcb)
       .lerp(tint.set(0xff9851), warmth)
       .lerp(tint.set(0x9bbaff), night);
     sun.intensity = (rain ? 0.84 : 2.16) * (1 - 0.79 * night);
     hemi.color.set(rain ? 0xcdddf2 : 0xfff8ee).lerp(tint.set(0xadc6ff), night);
-    hemi.groundColor.set(0xf1c9a9).lerp(tint.set(0x7b79ae), night);
+    hemi.groundColor.set(0xdec6aa).lerp(tint.set(0x7b79ae), night);
     hemi.intensity = 1.24 - 0.32 * warmth - 0.61 * night;
     fill.color.set(0xfff5e5).lerp(tint.set(0x9cbdff), night);
     fill.intensity = 0.72 - 0.29 * warmth - 0.39 * night;
