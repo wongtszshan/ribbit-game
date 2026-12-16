@@ -163,25 +163,233 @@
       );
     }
   }
-  patch.updateMatrixWorld();
-  const buckets = new Map();
-  patch.traverse((o) => {
-    if (!o.isMesh) return;
-    const k = o.geometry.id + ":" + o.material.id;
-    if (!buckets.has(k)) buckets.set(k, []);
-    buckets.get(k).push(o);
-  });
-  for (const items of buckets.values()) {
-    const o = items[0],
-      mesh = new T.InstancedMesh(o.geometry, o.material, items.length);
-    items.forEach((item, i) => mesh.setMatrixAt(i, item.matrixWorld));
-    mesh.receiveShadow = true;
-    mesh.castShadow = true;
-    extra.add(mesh);
+  // Reuse the village's static instances. Keep both transforms for immediate A/B.
+  const revised = [];
+  const finishing = new T.Group();
+  extra.add(finishing);
+  const detail = new T.Group();
+  const parts = new T.Object3D(),
+    matrix = new T.Matrix4();
+  const treePatch = new T.Group();
+  const sprigGeo = new T.IcosahedronGeometry(1, 0);
+  const greens = [0x486539, 0x769136, 0xa1ae42, 0xc2bb51];
+  function sprig(parent, x, y, z, r, angle, tone) {
+    const leaf = shape(
+      parent,
+      sprigGeo,
+      greens[tone],
+      x,
+      y,
+      z,
+      r,
+      r * 0.26,
+      r * 0.56,
+    );
+    leaf.rotation.set(0.23 + random() * 0.85, angle, 0.72 * random() - 0.36);
   }
+  for (const mesh of S.children) {
+    if (
+      !mesh.isInstancedMesh ||
+      ![foliage, twig, ball, box].includes(mesh.geometry)
+    )
+      continue;
+    const original = mesh.instanceMatrix.array;
+    let adjusted;
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, matrix);
+      matrix.decompose(parts.position, parts.quaternion, parts.scale);
+      const { x, y, z } = parts.position,
+        s = parts.scale;
+      if (hypot(x, z) > 38) continue;
+      if (mesh.geometry === foliage && mesh.material === leafMat && y > 3) {
+        // Split formerly spherical crowns into irregular, sloping shelves.
+        const broad = s.x > 1.09;
+        s.y *= broad ? 0.73 : 0.56 + random() * 0.34;
+        s.x *= 1.03 + random() * 0.19;
+        parts.position.y +=
+          0.27 * sin(0.8 * x + 1.4 * z) + 0.18 * cos(2.2 * x - z);
+        parts.rotateZ(0.23 * sin(x + z));
+        if (broad && hypot(x, z) < 30) {
+          for (let j = 0; j < 6; j++) {
+            const a = j * 2.4 + y,
+              d = s.x * (0.85 + random() * 0.25);
+            const u = x + cos(a) * d,
+              v = z + sin(a) * d,
+              h = parts.position.y + (random() - 0.6) * s.y;
+            const l = put(treePatch, new T.Mesh(foliage, leafMat), u, h, v);
+            l.scale.set(0.58 * s.x, 0.29 * s.y, 0.41 * s.z);
+            l.rotation.set(0.1, -a, 0.32 * random() - 0.16);
+            for (let k = 0; k < 7; k++) {
+              const b = a + random() * 2 - 1;
+              sprig(
+                treePatch,
+                u + 0.48 * s.x * cos(b),
+                h + 0.32 * (random() - 0.42),
+                v + 0.48 * s.z * sin(b),
+                0.13 + random() * 0.19,
+                -b,
+                k % 3,
+              );
+            }
+          }
+        }
+      } else if (
+        mesh.geometry === ball &&
+        abs(z + 5.84) < 0.01 &&
+        abs(s.x - 0.223) < 0.001
+      ) {
+        // Replace beads of ivy with overlapping folded leaves.
+        s.multiplyScalar(0.44);
+        for (let j = 0; j < 8; j++)
+          sprig(
+            detail,
+            x + random() * 0.42 - 0.21,
+            y + random() * 0.38 - 0.19,
+            z + 0.09 + random() * 0.06,
+            0.085 + random() * 0.118,
+            random() * 0.65,
+            j % 3,
+          );
+      } else if (
+        mesh.geometry === box &&
+        abs(s.x - 0.404) < 0.001 &&
+        abs(s.y - 0.127) < 0.001 &&
+        y > 3
+      ) {
+        parts.position.y += 0.047 + random() * 0.027;
+        parts.rotateZ(Math.sign(parts.rotation.z) * (-0.085 + random() * 0.03));
+        s.z *= 0.966;
+      } else continue;
+      adjusted ??= original.slice();
+      parts.updateMatrix();
+      parts.matrix.toArray(adjusted, i * 16);
+    }
+    if (adjusted) revised.push({ mesh, original: original.slice(), adjusted });
+  }
+  const leavesByMaterial = new Map();
+  treePatch.updateMatrixWorld();
+  treePatch.traverse((o) => {
+    if (!o.isMesh) return;
+    if (!leavesByMaterial.has(o.material)) leavesByMaterial.set(o.material, []);
+    leavesByMaterial.get(o.material).push(o);
+  });
+  for (const [material, list] of leavesByMaterial) {
+    const mesh = new T.InstancedMesh(
+      list[0].geometry,
+      material === leafMat ? leafMat : treeMaterial(material),
+      list.length,
+    );
+    list.forEach((o, i) => mesh.setMatrixAt(i, o.matrixWorld));
+    mesh.receiveShadow = true;
+    // Let the existing canopy cast dappled shadows, keeping the fine tips cheap.
+    finishing.add(mesh);
+  }
+  // Gable trusses, a tiled ridge, masonry chimney and warm porch lantern.
+  for (const [x, z] of [
+    [5, -8],
+    [-12, -7],
+  ]) {
+    const house = group(detail, x, 0, z);
+    for (const side of [-1, 1]) {
+      for (let i = 1; i <= 3; i++) {
+        let h = 1.97 - i * 0.46;
+        B(house, wood, side * i * 0.68, 3 + h / 2, 2.006, 0.084, h, 0.095);
+      }
+      for (let j = 0; j < 11; j++) {
+        const u = 0.14 + j * 0.287;
+        B(
+          house,
+          j % 3 === 0 ? 0xb24920 : 0xc4542c,
+          side * u,
+          5.208 - u * 0.675,
+          2.412,
+          0.411,
+          0.115,
+          0.149,
+        ).rotation.z = -side * 0.48;
+      }
+    }
+    for (let j = -5; j <= 5; j++)
+      L(
+        house,
+        j % 2 ? 0xb24920 : 0xc4542c,
+        0,
+        5.192,
+        j * 0.45,
+        0.147,
+        0.447,
+      ).rotation.x = PI / 2;
+    for (let j = 0; j < 6; j++)
+      B(
+        house,
+        j % 2 ? 0xb17139 : 0x994522,
+        1.59,
+        4.48 + j * 0.163,
+        -0.5,
+        0.69,
+        0.148,
+        0.73,
+      );
+    B(house, 0xb19779, 1.59, 5.36, -0.5, 0.84, 0.11, 0.84);
+  }
+  const porch = group(detail, 5.25, 2.24, -5.61);
+  B(porch, dark, 0, 0.25, -0.17, 0.08, 0.073, 0.48);
+  L(porch, dark, 0, 0.16, 0, 0.024, 0.19);
+  B(porch, 0xffb53b, 0, -0.06, 0, 0.18, 0.265, 0.18);
+  for (const s of [-1, 1]) {
+    B(porch, dark, 0, -0.06 + s * 0.156, 0, 0.259, 0.055, 0.259);
+    B(porch, wood, 0.103 * s, -0.06, 0.094, 0.022, 0.27, 0.022);
+  }
+  // Limewash with larger, softer tonal variations than the original timber grain.
+  const plaster = mats[0xffdfa4],
+    oldMap = plaster.map;
+  const wash = document.createElement("canvas");
+  wash.width = wash.height = 512;
+  const brush = wash.getContext("2d");
+  brush.fillStyle = "#fff5e2";
+  brush.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 3700; i++) {
+    const x = random() * 512,
+      y = random() * 512;
+    brush.fillStyle = i % 2 ? "#c6844a13" : "#fffbed74";
+    brush.beginPath();
+    brush.ellipse(
+      x,
+      y,
+      random() * 21 + 1,
+      random() * 6 + 0.3,
+      random() * 0.4 - 0.2,
+      0,
+      2 * PI,
+    );
+    brush.fill();
+  }
+  const washMap = new T.CanvasTexture(wash);
+  washMap.colorSpace = T.SRGBColorSpace;
+
+  function batch(patch, parent) {
+    patch.updateMatrixWorld();
+    const buckets = new Map();
+    patch.traverse((o) => {
+      if (!o.isMesh) return;
+      const k = o.geometry.id + ":" + o.material.id;
+      if (!buckets.has(k)) buckets.set(k, []);
+      buckets.get(k).push(o);
+    });
+    for (const items of buckets.values()) {
+      const o = items[0],
+        mesh = new T.InstancedMesh(o.geometry, o.material, items.length);
+      items.forEach((item, i) => mesh.setMatrixAt(i, item.matrixWorld));
+      mesh.receiveShadow = true;
+      mesh.castShadow = true;
+      parent.add(mesh);
+    }
+  }
+  batch(patch, extra);
+  batch(detail, finishing);
   // Tint plaster and clay separately from the structural beams.
   const colors = [
-    [0xffdfa4, 0xffd391],
+    [0xffdfa4, 0xffedca],
     [0xa64426, 0xbe4221],
     [wood, 0x82412b],
     [green, 0x527638],
@@ -203,33 +411,63 @@
     return b;
   }
   const old = button("V5.4", () => switchLook(false)),
-    fresh = button("V6.0", () => switchLook(true));
-  function switchLook(v) {
+    mid = button("V6.0", () => switchLook(true, false)),
+    fresh = button("V6.1", () => switchLook(true));
+  function switchLook(v, latest = v) {
+    finishing.visible = latest;
+    for (const { mesh, original, adjusted } of revised) {
+      mesh.instanceMatrix.array.set(latest ? adjusted : original);
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.boundingSphere = null;
+    }
+    plaster.map = latest ? washMap : oldMap;
     enabled = v;
     extra.visible = v;
     field.map = v ? painted : map;
     meadow.material = v ? grass : grassMat;
     for (const [key, col] of colors) mats[key]?.color.set(v ? col : key);
     old.classList.toggle("on", !v);
-    fresh.classList.toggle("on", v);
+    if (v && !latest) plaster.color.set(0xffd391);
+    mid.classList.toggle("on", v && !latest);
+    fresh.classList.toggle("on", latest);
   }
   const times = [7.5, 12, 16.8],
     cn = ["清晨", "正午", "傍晚"],
     en = ["Morning", "Noon", "Dusk"];
   const time = button("", () => (hour = times[(times.indexOf(hour) + 1) % 3]));
-  const reset = button("", () => {
+  const views = [
+    [0, 8, 0.077, 0.11, 5.6],
+    [3, -1, 0.033, -0.22, 5.35],
+    [-15, 5, -0.08, 0.92, 6],
+  ];
+  let view = 0;
+  function place() {
     if (inside || mode || trip || atlas.dialog.open) return;
-    bunny.position.set(0, 0, 8);
-    bunny.rotation.y = 0;
-    pitch = 0.077;
-    yaw = 0.14;
-    zoom = 5.6;
+    let [x, z, tilt, angle, distance] = views[view];
+    bunny.position.set(x, 0, z);
+    bunny.rotation.y = angle;
+    pitch = tilt;
+    yaw = angle;
+    zoom = distance;
     boom = Infinity;
+  }
+  const reset = button("", () => {
+    view = 0;
+    place();
   });
+  const angleButton = button("", () => {
+    view = (view + 1) % views.length;
+    place();
+  });
+  panel.style.maxWidth = "96vw";
+  panel.style.flexWrap = "wrap";
+  panel.style.width = "max-content";
+  panel.style.justifyContent = "center";
   studyFrame = () => {
     panel.hidden = inside || !!mode || !!trip;
     panel.style.display = panel.hidden ? "none" : "flex";
     time.textContent = (D.en ? en : cn)[times.indexOf(hour)];
+    angleButton.textContent = tr("换机位", "View");
     reset.textContent = tr("复位", "Reset");
     if (!enabled) return;
     const dusk = hour > 16;
