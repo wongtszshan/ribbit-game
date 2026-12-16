@@ -1,27 +1,33 @@
 // The same sampled banks drive terrain, the water mesh, fishing and movement.
 function makeStream() {
-  const rows = 480,
-    step = 96 / rows;
+  const rows = 1024,
+    step = 256 / rows;
   const west = [],
     east = [];
   const crossing = (z) => (z > 14.7 ? 28.4 : z < -13.7 ? -28.4 : 1);
   const gap = (z) => abs(z - crossing(z));
   for (let i = 0; i <= rows; i++) {
-    const z = i * step - 48;
+    const z = i * step - 128;
     const k = T.MathUtils.smoothstep(gap(z), 1.46, 5.7);
     const bay = Math.exp(-(((z - 20) / 3.9) ** 2));
     const bend =
       z < 1
         ? 1.46 * sin(z * 0.31) * T.MathUtils.smoothstep(-z, 6, 14) - 0.3
         : -1.45 * sin(z * 0.246) + 0.38 * cos(z * 0.67);
-    const mid = -6 + k * (bend + 0.14 * sin(z * 1.43));
+    const mid =
+      -6 +
+      k *
+        (bend + 0.14 * sin(z * 1.43)) *
+        (1 - T.MathUtils.smoothstep(-z, 68, 77));
     const half =
-      2.04 + k * (0.31 * sin(z * 0.61) + 0.19 * cos(z * 1.12) + 1.73 * bay);
+      2.04 +
+      1.7 * T.MathUtils.smoothstep(-z, 68, 77) +
+      k * (0.31 * sin(z * 0.61) + 0.19 * cos(z * 1.12) + 1.73 * bay);
     west.push(mid - half + 0.115 * k * sin(z * 2.71));
     east.push(mid + half + 0.13 * k * cos(z * 2.43));
   }
   function edge(z, s) {
-    const i = min(rows - 0.00001, max(0, (z + 48) / step)),
+    const i = min(rows - 0.00001, max(0, (z + 128) / step)),
       j = Math.floor(i),
       a = s < 0 ? west : east;
     return a[j] + (a[j + 1] - a[j]) * (i - j);
@@ -33,7 +39,13 @@ function makeStream() {
   function cast(p) {
     const d = distance(p.x, p.z),
       onBridge = gap(p.z) < 1.46;
-    if (d > 1.46 || (!onBridge && d < 0)) return null;
+    if (
+      p.z < -76 ||
+      p.z > terrain.coast(p.x) - 3 ||
+      d > 1.46 ||
+      (!onBridge && d < 0)
+    )
+      return null;
     const z = p.z + (p.z >= crossing(p.z) ? 1 : -1) * (onBridge ? 3 : 0.42);
     const mid = center(z);
     const x = onBridge
@@ -42,40 +54,37 @@ function makeStream() {
     return new T.Vector3(x, -0.14, z);
   }
   function ground(field) {
-    for (const s of [-1, 1]) {
-      const cols = 138,
-        g = new T.PlaneGeometry(1, 1, cols, rows);
-      const a = g.attributes.position;
-      for (let j = 0; j <= rows; j++) {
-        const z = j * step - 48,
-          bank = edge(z, s);
-        for (let n = 0; n <= cols; n++) {
-          const i = j * (cols + 1) + n,
-            u = s === 1 ? n : cols - n;
-          const d =
-            u < 4
-              ? [-0.18, 0, 0.105, 0.32][u]
-              : 0.32 + ((48 - s * bank - 0.32) * (u - 3)) / (cols - 3);
-          const x = bank + s * d;
-          const y =
-            u < 3
-              ? [-0.34, -0.145, -0.047][u]
-              : max(0, max(abs(x), abs(z)) - 36) *
-                (0.106 + 0.09 * sin(x * 0.65 + z * 0.23));
-          a.setXYZ(i, x, y, z);
-          g.attributes.uv.setXY(i, 0.5 + x / 96, 0.5 - z / 96);
+    for (const s of [-1, 1])
+      for (let strip = 0; strip < rows; strip += 128) {
+        const cols = 192,
+          g = new T.PlaneGeometry(1, 1, cols, 128);
+        const a = g.attributes.position;
+        for (let j = 0; j <= 128; j++) {
+          const z = (j + strip) * step - 128,
+            bank = edge(z, s);
+          for (let n = 0; n <= cols; n++) {
+            const i = j * (cols + 1) + n,
+              u = s === 1 ? n : cols - n;
+            const d =
+              u < 4
+                ? [-0.18, 0, 0.105, 0.32][u]
+                : 0.32 + ((128 - s * bank - 0.32) * (u - 3)) / (cols - 3);
+            const x = bank + s * d;
+            const y = u < 3 ? [-0.34, -0.145, -0.047][u] : terrain.height(x, z);
+            a.setXYZ(i, x, y, z);
+            g.attributes.uv.setXY(i, 0.5 + x / 256, 0.5 - z / 256);
+          }
         }
+        g.computeVertexNormals();
+        const o = put(S, new T.Mesh(g, field), 0, 0, 0);
+        o.receiveShadow = true;
       }
-      g.computeVertexNormals();
-      const o = put(S, new T.Mesh(g, field), 0, 0, 0);
-      o.receiveShadow = true;
-    }
   }
   function surface(time) {
     const g = new T.PlaneGeometry(1, 1, 1, rows);
     for (let j = 0; j <= rows; j++)
       for (let i = 0; i < 2; i++) {
-        const z = j * step - 48;
+        const z = j * step - 128;
         g.attributes.position.setXYZ(
           j * 2 + i,
           i ? east[j] + 0.05 : west[j] - 0.05,
@@ -95,6 +104,7 @@ function makeStream() {
       fragmentShader: `varying vec3 v; varying vec2 channel;
       uniform float time; uniform vec3 tintWater; uniform sampler2D skyPaint;
       void main(){
+        if(v.z < -80. || v.z > 86.+3.8*sin(v.x*.11)+2.*sin(v.x*.19+.8))discard;
         float d=min(channel.x,1.-channel.x)*channel.y;
         float along=v.z-time*.44;
         float across=(channel.x-.5)*channel.y;

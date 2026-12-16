@@ -338,9 +338,10 @@
 <script src="backpack.js?v=4.4"></script>
 <script src="village.js?v=4.5"></script>
 <script src="three.min.js"></script>
-<script src="stream.js?v=5.2"></script>
+<script src="landscape.js?v=5.3"></script>
+<script src="stream.js?v=5.3"></script>
 <script src="market.js?v=5.1"></script>
-<script src="lighting.js?v=5.2"></script>
+<script src="lighting.js?v=5.3"></script>
 <script src="rabbit.js?v=2.0.1"></script>
 <script src="rabbit-materials.js?v=3.0"></script>
 <script>
@@ -429,6 +430,7 @@
     green = 0x647a39;
 
   const stream = makeStream();
+  const terrain = landscape();
   const rivers = riverside();
   let walls = [];
   function house(x, z, shop) {
@@ -525,7 +527,7 @@
   let sky = put(
     S,
     new T.Mesh(
-      new T.CylinderGeometry(48, 48, 35, 128, 1, true),
+      new T.CylinderGeometry(105, 105, 100, 128, 1, true),
       new T.MeshBasicMaterial({ map: panorama, side: T.BackSide, fog: false }),
     ),
     0,
@@ -852,7 +854,7 @@
       distance = 40 + 1.62 * cos(i * 3.1),
       x = distance * cos(a),
       z = distance * sin(a);
-    if (stream.distance(x,z) > 1) oak(x, z, 1.11 + 0.32 * sin(i * 3.4));
+    if (terrain.clear(x,z,3) && stream.distance(x,z) > 1) oak(x, z, 1.11 + 0.32 * sin(i * 3.4));
   }
   // Working hill mill
   const mill = group(world, 1, 0, -32),
@@ -1065,7 +1067,7 @@
   }
   for (let j = 0; j < 8; j++)
     shade(-25 - 3.8 * (j % 3), 5 + Math.floor(j / 3) * 4.44, 2.7, 2.6);
-  let map = new T.CanvasTexture(turf);
+  let map = new T.CanvasTexture(terrain.paint(turf));
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 8;
   for (let j = 0; j < 8; j++) {
@@ -1091,6 +1093,7 @@
   const clockU = { value: 0 };
   const brook = stream.surface(clockU);
   stream.dress();
+  terrain.build(clockU,brook.uniforms.tintWater);
 
   let blade = [],
     colors = [];
@@ -2376,8 +2379,7 @@
       );
 
     return (
-      abs(x) < 36 &&
-      abs(z) < 36 &&
+      terrain.inside(x,z) &&
       (stream.distance(x,z) > .41 || abs(z - 1) < 1.05 || abs(abs(z) - 28.4) < 1.13) &&
       !walls.some(([a, b, w, h]) => abs(x - a) < w && abs(z - b) < h)
     );
@@ -2513,7 +2515,7 @@
     let cold = season() === 3,
       light = valley.update(t*.001,cold);
     sky.position.copy(C.position);
-    sky.position.y += 13;
+    sky.position.y += 16;
     clockU.value = t * 0.001;
     field.color.set([0xffffff, 0xd4ffa8, 0xffca83, 0xffffff][season()]);
     field.emissive.set(cold ? 0x909ba2 : 0x000000);
@@ -2910,11 +2912,17 @@
       ? tr("小屋", "Home")
       : abs(p.z-20)<4.5 && stream.distance(p.x,p.z)<4
         ? tr("睡莲湾","Lily Cove")
+      : p.z>terrain.coast(p.x)-14 || hypot(p.x-55,p.z-73)<20 ? tr("贝壳海岸","Shell Coast")
+      : p.z< -62 && abs(p.x+6)<16 ? tr("溪源瀑布","Brook Falls")
+      : p.x< -35 && p.z< -13 ? tr("松露森林","Truffle Woods")
+      : p.x>23 && p.z< -30 ? tr("白石山谷","White Stone Valley")
+      : p.x>41 && p.z<34 ? tr("樱花山丘","Cherry Hill")
+      : hypot(p.x+12,p.z+4)<5 ? tr("橡果集市","Acorn Market")
       : p.z < -20
         ? tr("风车原野", "Windmill meadow")
-        : p.x < -19
-          ? tr("苹果林", "Orchard")
-          : p.x > 20
+        : p.x < -19 && p.z<25
+          ? tr("蜂蜜果园", "Honey Orchard")
+          : p.x > 20 && p.z<20
             ? tr("花田", "Flower fields")
             : p.z > 19
               ? tr("南溪", "South brook")
@@ -2968,7 +2976,7 @@
     p.y =
       abs(p.x + 6) < 2.625 && abs(p.z - 1) < 1.18
         ? rivers.deck(p.x+6,1)
-        : 0;
+        : inside ? 0 : terrain.height(p.x,p.z);
     if (p.x > 2.78 && p.x < 8.78 && p.z > 0.2 && p.z < 3.5) p.y = 0.136;
     positionName(p);
     bend = max(0, bend - dt * 1.9);
@@ -3051,6 +3059,11 @@
         target.y + initial.y * (1 - k) + delta.y * k,
         target.z + dist * cos(theta),
       );
+    }
+    for (let i=1;i<=8;i++){
+      const t=i/8;
+      const floor=terrain.height(target.x+(C.position.x-target.x)*t,target.z+(C.position.z-target.z)*t);
+      C.position.y=max(C.position.y,target.y+(floor+.52-target.y)/t);
     }
     boomRay.origin.copy(target);
     boomRay.direction.subVectors(C.position, target);

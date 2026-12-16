@@ -152,7 +152,7 @@ function valleyLighting() {
     sun.position.set(-22 * sin(angle), 9 + 17 * max(0, cos(angle)), 10);
     right.crossVectors(sun.shadow.camera.up, sun.position).normalize();
     up.crossVectors(sun.position, right).normalize();
-    focus.set(bunny.position.x, 0, bunny.position.z);
+    focus.set(bunny.position.x, bunny.position.y, bunny.position.z);
     const { camera, mapSize } = sun.shadow;
     snap(right, camera.right - camera.left, mapSize.x);
     snap(up, camera.top - camera.bottom, mapSize.y);
