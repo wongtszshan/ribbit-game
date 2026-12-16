@@ -346,7 +346,8 @@
 <script src="rabbit.js?v=2.0.1"></script>
 <script src="rabbit-materials.js?v=3.0"></script>
 <script>
-  const artStudy = new URLSearchParams(location.search).get("studio")==="a03";
+  const studioName = new URLSearchParams(location.search).get("studio"), flowerStudy=studioName==="flowers",artStudy=flowerStudy||studioName==="a03";
+  let studyFocus=null;
   let studyFrame, studyGrade;
   const T = THREE,
     S = new T.Scene(),
@@ -978,14 +979,15 @@
       thicket(x, z, 0.82 + 0.21 * cos(a * 3), i % 4);
   }
   for (let x of [25, 30, 34]) for (let z of [-9, 8, 16]) oak(x, z, 0.88);
+  const oldBed=flowerStudy?group(world):world;
   for (let i = 0; i < 13; i++) {
     let x = 26 + sin(i * 3) * 3,
       z = -1 + cos(i * 2) * 2;
     for (let j = 0; j < 9; j++) {
       let a = j * 2.4;
-      L(world, green, x + 0.23 * j, 0.34, z + sin(a) * 0.37, 0.017, 0.67);
+      L(oldBed, green, x + 0.23 * j, 0.34, z + sin(a) * 0.37, 0.017, 0.67);
       bloom(
-        world,
+        oldBed,
         x + 0.23 * j,
         0.68,
         z + sin(a) * 0.37,
@@ -995,6 +997,7 @@
       );
     }
   }
+  if(flowerStudy)oldBed.traverse(o=>o.userData.oldBed=true);
   for (let i = 0; i < 410; i++) {
     let a = i * 2.4,
       d = 24 + sin(i * 0.4) * 10,
@@ -1728,6 +1731,7 @@
       const [x, , z] = o.matrixWorld.elements.slice(12);
       id += ":" + Math.floor(x / 15) + ":" + Math.floor(z / 15);
     }
+    if(o.userData.oldBed) id+=":oldBed";
     if (!batches.has(id)) batches.set(id, []);
     batches.get(id).push(o);
   });
@@ -1735,6 +1739,7 @@
     let o = os[0],
       m = new T.InstancedMesh(o.geometry, o.material, os.length);
     os.forEach((v, i) => m.setMatrixAt(i, v.matrixWorld));
+    if(o.userData.oldBed)m.userData.oldBed=true;
     m.castShadow = o.castShadow;
     m.receiveShadow = true;
     S.add(m);
@@ -2357,7 +2362,7 @@
       pitch = max(0.13, min(1.25, pitch + e.movementY * 0.005));
     }
   };
-  c.onwheel = (e) => (zoom = max(2.7, min(8, zoom + e.deltaY * 0.004)));
+  c.onwheel = (e) => (zoom = max(studyFocus ? .8 :2.7, min(8, zoom + e.deltaY * 0.004)));
   pad.onpointerdown = (e) => {
     pad.setPointerCapture(e.pointerId);
     pad.onpointermove(e);
@@ -3017,6 +3022,7 @@
     if (abs(p.x + 6) < 2.625 && abs(abs(p.z) - 28.4) < 1.21) p.y = rivers.deck(p.x+6,28.4);
     let target = p.clone();
     target.y += 1.46;
+    if(studyFocus)target.copy(studyFocus);
     let r = zoom;
     let shopView = max(0, 1 - hypot(p.x + 12, p.z + 3.8) / 4);
     const viewYaw = yaw - 0.8 * shopView;
@@ -3024,9 +3030,9 @@
     target.y += 0.53 * shopView;
 
     C.position.set(
-      p.x + r * sin(viewYaw) * cos(pitch),
+      (studyFocus ? target.x : p.x) + r * sin(viewYaw) * cos(pitch),
       target.y + r * sin(pitch) + shopView * 0.9,
-      p.z + r * cos(viewYaw) * cos(pitch),
+      target.z + r * cos(viewYaw) * cos(pitch),
     );
     if (trip || returning) {
       let f = trip || returning,
@@ -3122,6 +3128,11 @@
   if (artStudy) {
     const module = document.createElement("script");
     module.src = "meadow-study.js?v=6.2";
+    if(flowerStudy)module.onload=()=>{
+      const plants=document.createElement("script");
+      plants.src="flower-study.js?v=6.3";
+      document.body.append(plants);
+    }
     document.body.append(module);
   }
 </script>
