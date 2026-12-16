@@ -128,6 +128,7 @@ const village = (() => {
       choice("high", tr("精细", "High"), !D.lite) +
       "</span></label>" +
       "<label>" +
+      tr("迷你地图", "Minimap") + choice("mini", D.noMini ? tr("已关闭","Off") : tr("已开启","On"), !D.noMini) + "</label><label>" +
       tr("操作提示", "Control hints") +
       choice(
         "hints",
@@ -432,6 +433,7 @@ const village = (() => {
         liteGraphics = D.lite = cmd === "low";
         resize();
       }
+      if (cmd === "mini") { D.noMini = !D.noMini; save(); }
       if (cmd === "hints") D.hints = D.hints === false;
       update();
       return render();

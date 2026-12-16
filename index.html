@@ -336,7 +336,8 @@
 </div>
 <div id="note" class="pill" hidden></div>
 <script src="backpack.js?v=4.4"></script>
-<script src="village.js?v=4.5"></script>
+<script src="atlas.js?v=5.4"></script>
+<script src="village.js?v=5.4"></script>
 <script src="three.min.js"></script>
 <script src="landscape.js?v=5.3"></script>
 <script src="stream.js?v=5.3"></script>
@@ -2315,6 +2316,8 @@
     last = performance.now();
   };
   onkeydown = (e) => {
+    if (atlas.dialog.open) { if(e.code==="KeyM" && !e.repeat) atlas.dialog.close(); return; }
+    if(e.code==="KeyM" && !e.repeat) return atlas.open();
     if (village.key(e)) {
       e.preventDefault();
       return;
@@ -2943,7 +2946,9 @@
     );
   const boomRay = new T.Ray(),
     boomHit = new V();
+  const atlas = makeAtlas();
   function frame(t) {
+    if(atlas.dialog.open){last=t;requestAnimationFrame(frame);return}
     if (!cover.hidden) {
       requestAnimationFrame(frame);
       return;
@@ -2979,6 +2984,7 @@
         : inside ? 0 : terrain.height(p.x,p.z);
     if (p.x > 2.78 && p.x < 8.78 && p.z > 0.2 && p.z < 3.5) p.y = 0.136;
     positionName(p);
+    atlas.tick(p,t);
     bend = max(0, bend - dt * 1.9);
     watering = max(0, watering - dt * 1.9);
     can.visible = watering > 0;
