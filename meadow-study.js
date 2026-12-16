@@ -387,6 +387,193 @@
   }
   batch(patch, extra);
   batch(detail, finishing);
+  const gouache = new T.Group(),
+    forks = new T.Group();
+  S.add(gouache);
+  const paintOn = { value: 1 },
+    sunRay = { value: new T.Vector3() };
+  // Bifurcating tapered limbs run from the actual stem transforms to lower leaf shelves.
+  const axis = new T.Vector3(0, 1, 0);
+  function limb(start, end, r, bark) {
+    const delta = end.clone().sub(start),
+      mid = start.clone().lerp(end, 0.5);
+    const branch = new T.Mesh(treeStem, bark);
+    branch.position.copy(mid);
+    branch.scale.set(r, delta.length() + 0.05, r);
+    branch.quaternion.setFromUnitVectors(axis, delta.normalize());
+    forks.add(branch);
+  }
+  for (const trunk of S.children) {
+    if (!trunk.isInstancedMesh || trunk.geometry !== treeStem) continue;
+    for (let i = 0; i < trunk.count; i++) {
+      trunk.getMatrixAt(i, matrix);
+      matrix.decompose(parts.position, parts.quaternion, parts.scale);
+      const { x, z } = parts.position;
+      if (hypot(x, z) > 37) continue;
+      const r = parts.scale.x,
+        h = parts.scale.y;
+      for (let j = 0; j < 3; j++) {
+        const a = 2.4 * j + x * 0.86 + z,
+          reach = r * (3.6 + random() * 1.6);
+        const p = new T.Vector3(0, -0.08 + j * 0.062, 0).applyMatrix4(matrix);
+        const point = (a, d, k) =>
+          new T.Vector3(x + cos(a) * reach * d, h * k, z + sin(a) * reach * d);
+        const elbow = point(a, 0.57, 0.59 + j * 0.04),
+          knuckle = point(a + 0.19, 1, 0.71 + j * 0.04);
+        limb(p, elbow, r * 0.51, trunk.material);
+        limb(elbow, knuckle, r * 0.29, trunk.material);
+        limb(knuckle, point(a + 0.28, 1.16, 0.96), r * 0.156, trunk.material);
+        limb(elbow, point(a - 0.42, 0.93, 0.93), r * 0.19, trunk.material);
+      }
+    }
+  }
+  batch(forks, gouache);
+  // A small, mipmapped paint layer in metres. No animated screen-space noise.
+  const strokes = document.createElement("canvas");
+  strokes.width = strokes.height = 1536;
+  const ink = strokes.getContext("2d");
+  ink.setTransform(48, 0, 0, 48, 768, 768);
+  function dash(x, z, w, h, a, color) {
+    ink.save();
+    ink.translate(x, z);
+    ink.rotate(a);
+    ink.fillStyle = color;
+    ink.beginPath();
+    ink.moveTo(-w, 0);
+    ink.lineTo(-w * 0.45, -h);
+    ink.lineTo(w * 0.92, -0.27 * h);
+    ink.lineTo(w * 0.46, h * 0.61);
+    ink.lineTo(-w * 0.28, h);
+    ink.fill();
+    ink.restore();
+  }
+  const reeds = [],
+    tints = [];
+  for (let i = 0; i < 22500; i++) {
+    const x = random() * 30 - 15,
+      z = random() * 26 - 12,
+      d = road(x, z);
+    const fringe = abs(d) < 0.38;
+    if (
+      stream.distance(x, z) < 0.15 ||
+      (x > 2.5 && x < 9 && z > -0.3 && z < 3.8)
+    )
+      continue;
+    const angle = 0.5 * sin(x * 1.3 + z) + 0.4 * random();
+    const tone = sin(x * 2 + z * 0.8) + cos(z * 2.3) + random() * 0.9;
+    if (d < -0.35 && random() < 0.68) continue;
+    const w = (fringe ? 0.21 : 0.14) * (0.22 + random());
+    const color =
+      d < -0.12 + sin(z * 9 - x) * 0.09
+        ? tone > 0.44
+          ? "#ffe3a779"
+          : "#9d4f2e69"
+        : tone < 0
+          ? "#1d594980"
+          : tone > 1.4
+            ? "#f4cb4999"
+            : "#65913e75";
+    dash(x, z, w, w * (0.16 + random() * 0.32), angle, color);
+    if (fringe) dash(x + 0.04, z - 0.08, w * 0.54, 0.027, angle, color);
+    if (d < -0.11 || d > 2.5 || random() > 0.18 || tone < 0.1) continue;
+    const h = (0.08 + 0.18 * random()) * (fringe ? 0.79 : 1.18);
+    for (let j = -1; j <= 1; j++) {
+      const u = x + j * 0.047,
+        v = z + random() * 0.06,
+        l = h * (0.55 + random() * 0.68),
+        b = 0.04 + j * 0.098;
+      reeds.push(u - 0.028, 0, v, u + 0.029, 0, v + 0.006, u + b, l, v + 0.058);
+      tints.push(
+        0.08,
+        0.15,
+        0.035,
+        0.11,
+        0.18,
+        0.04,
+        0.44 + random() * 0.33,
+        0.63,
+        0.12,
+      );
+    }
+  }
+  const reedGeo = new T.BufferGeometry();
+  reedGeo.setAttribute("position", new T.Float32BufferAttribute(reeds, 3));
+  reedGeo.setAttribute("color", new T.Float32BufferAttribute(tints, 3));
+  const tuft = new T.Mesh(reedGeo, grass);
+  tuft.receiveShadow = true;
+  gouache.add(tuft);
+  const stain = new T.CanvasTexture(strokes);
+  stain.colorSpace = T.SRGBColorSpace;
+  stain.anisotropy = 4;
+  const wetSoil = field.onBeforeCompile;
+  field.onBeforeCompile = (s) => {
+    wetSoil(s);
+    s.uniforms.strokeMap = { value: stain };
+    s.uniforms.paintOn = paintOn;
+    s.fragmentShader =
+      "uniform sampler2D strokeMap; uniform float paintOn;\n" +
+      s.fragmentShader.replace(
+        "#include <map_fragment>",
+        `
+      #include <map_fragment>
+      vec4 pigment=texture2D(strokeMap,soil.xz*vec2(1.,-1.)/32.+.5);
+      diffuseColor.rgb=mix(diffuseColor.rgb,pigment.rgb,paintOn*pigment.a*(1.-smoothstep(12.,15.,max(abs(soil.x),abs(soil.z)))));
+    `,
+      );
+  };
+  leafMat.onBeforeCompile = (s) => {
+    clearSight(s);
+    s.uniforms.sunRay = sunRay;
+    s.uniforms.paintOn = paintOn;
+    s.fragmentShader =
+      "uniform vec3 sunRay;uniform float paintOn;\n" +
+      s.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+      if(paintOn>.5){
+        vec3 lightDir=mat3(viewMatrix)*sunRay;
+        float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.);
+        float glow=max(0.,dot(lightDir,normalize(sightPoint)));
+        float band=smoothstep(.08,.39,dot(normal,lightDir)+.27*diffuseColor.g);
+        vec3 hue=mix(vec3(.61,.88,.97),vec3(1.22,1.09,.76),band);
+        outgoingLight=outgoingLight*hue+vec3(1.,.73,.16)*(.08+.47*glow)*rim*(.2+diffuseColor.g);
+      }
+      #include <opaque_fragment>
+    `,
+      );
+  };
+  // A short edge-aware wash in linear light followed by cool shadow and ochre highlight ramps.
+  studyGrade = (s) => {
+    s.uniforms.paintOn = paintOn;
+    s.fragmentShader =
+      "uniform float paintOn;\n" +
+      s.fragmentShader.replace(
+        "gl_FragColor=vec4(c,1.);",
+        `
+      if(paintOn>.5){
+        vec3 key=texture2D(sceneMap,st).rgb;
+        vec3 wash=vec3(0.);float weights=0.;
+        for(int i=0;i<4;i++){
+          vec2 dir=i==0?vec2(1.,.32):i==1?vec2(-1.,-.32):i==2?vec2(.28,-1.):vec2(-.28,1.);
+          vec3 tap=texture2D(sceneMap,st+dir*pixel*1.32).rgb;
+          vec3 delta=tap-key;
+          float w=1.-smoothstep(.004,.064,dot(delta,delta));
+          wash+=delta*w;weights+=w;
+        }
+        c=max(vec3(0.),c+.56*wash/(1.+weights));
+        float y=dot(c,vec3(.2126,.7152,.0722));
+        float shade=1.-smoothstep(.045,.30,y);
+        c=mix(vec3(y),c,1.12);
+        c*=mix(vec3(1.08,1.025,.945),vec3(.77,.94,1.09),shade);
+        c+=shade*vec3(.006,.014,.021);
+        c=mix(c,vec3(.28,.53,.57),.12*smoothstep(18.,62.,-p.z)*(1.-smoothstep(78.,100.,-p.z)));
+        c=max(c,vec3(.002));
+      }
+      gl_FragColor=vec4(c,1.);
+    `,
+      );
+  };
+
   // Tint plaster and clay separately from the structural beams.
   const colors = [
     [0xffdfa4, 0xffedca],
@@ -412,8 +599,12 @@
   }
   const old = button("V5.4", () => switchLook(false)),
     mid = button("V6.0", () => switchLook(true, false)),
-    fresh = button("V6.1", () => switchLook(true));
-  function switchLook(v, latest = v) {
+    fresh = button("V6.1", () => switchLook(true)),
+    art = button("V6.2", () => switchLook(true, true, true));
+  function switchLook(v, latest = v, paint = false) {
+    paintOn.value = paint ? 1 : 0;
+    gouache.visible = paint;
+    art.classList.toggle("on", paint);
     finishing.visible = latest;
     for (const { mesh, original, adjusted } of revised) {
       mesh.instanceMatrix.array.set(latest ? adjusted : original);
@@ -429,7 +620,7 @@
     old.classList.toggle("on", !v);
     if (v && !latest) plaster.color.set(0xffd391);
     mid.classList.toggle("on", v && !latest);
-    fresh.classList.toggle("on", latest);
+    fresh.classList.toggle("on", latest && !paint);
   }
   const times = [7.5, 12, 16.8],
     cn = ["清晨", "正午", "傍晚"],
@@ -470,6 +661,7 @@
     angleButton.textContent = tr("换机位", "View");
     reset.textContent = tr("复位", "Reset");
     if (!enabled) return;
+    sunRay.value.subVectors(sun.position, sun.target.position).normalize();
     const dusk = hour > 16;
     S.fog.density = dusk ? 0.013 : 0.0098;
     S.fog.color.set(dusk ? 0xffc690 : 0xb8d8ce);
@@ -494,7 +686,7 @@
   };
   D.volume = 0;
   D.clock = (hour - 6) * 120;
-  switchLook(enabled);
+  switchLook(enabled, enabled, enabled);
   begin.click();
   reset.click();
 })();
