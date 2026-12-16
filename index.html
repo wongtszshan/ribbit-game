@@ -346,6 +346,8 @@
 <script src="rabbit.js?v=2.0.1"></script>
 <script src="rabbit-materials.js?v=3.0"></script>
 <script>
+  const artStudy = new URLSearchParams(location.search).get("studio")==="a03";
+  let studyFrame;
   const T = THREE,
     S = new T.Scene(),
     C = new T.PerspectiveCamera(48, 1, 0.05, 125),
@@ -1345,7 +1347,7 @@
   D.inv[6] = 2;
   D.started = false;
   try {
-    const saved = JSON.parse(localStorage.moss1 || "{}");
+    const saved = artStudy ? {} : JSON.parse(localStorage.moss1 || "{}");
     Object.assign(D, saved);
     D.started = saved.started ?? !!saved.day;
     cover.dataset.resume = String(saved.started ?? !!saved.day);
@@ -1357,6 +1359,7 @@
     grain.style.backgroundImage,
   );
   function save() {
+    if (artStudy) return;
     try {
       localStorage.moss1 = JSON.stringify(D);
     } catch {
@@ -3110,9 +3113,15 @@
     weather(dt, t, p);
     atmosphere(t * 0.001);
     rivers.animate(t * .001, p);
+    studyFrame?.();
     valley.draw();
     requestAnimationFrame(frame);
   }
   update();
   requestAnimationFrame(frame);
+  if (artStudy) {
+    const module = document.createElement("script");
+    module.src = "meadow-study.js?v=6.0";
+    document.body.append(module);
+  }
 </script>
