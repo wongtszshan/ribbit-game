@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>苔溪小屋 · 角色雕刻室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:600 14px system-ui,"Microsoft Yahei",sans-serif;color:#49392c;background:radial-gradient(ellipse at 40% 36%,#fffefb,#ede8e2 68%,#d9d3cb);height:100dvh;display:grid;grid-template-rows:auto 1fr auto}header,footer,nav{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}header{justify-content:space-between;padding:18px 4vw}b{letter-spacing:.15em}small{color:#906145}button,a{cursor:pointer;color:inherit;text-decoration:none;border:0;padding:10px 15px;border-radius:24px;background:#ffffff91;font:inherit}button[aria-pressed=true]{background:#425641;color:#fffaf0}canvas{width:100%;height:100%;touch-action:none;cursor:grab;min-height:0}footer{padding:14px 4vw 24px;gap:15px}#msg{position:fixed;top:45%;width:100%;text-align:center;pointer-events:none}@media(max-width:620px){button,a{padding:8px;font-size:12px}header{padding:12px}footer{gap:8px}b{font-size:11px}}
+#stage{position:relative;overflow:hidden;min-height:0}#ref{position:absolute;pointer-events:none;max-width:none}#mix{width:min(24vw,145px);accent-color:#526c4c}#comparing:not([hidden]){display:flex;align-items:center;gap:10px;font-size:12px}footer{gap:8px}@media(max-width:620px){nav{gap:4px}button{padding:8px 7px}}
+</style>
+<header><b>MOSSBROOK　<small>04 / 头部研究</small></b><nav><a href="portrait.html?v=3">上一版</a><button id="lang">EN</button></nav></header>
+<div id="stage"><canvas></canvas><img id="ref" hidden alt=""></div>
+<input type="file" hidden id="file" accept="image/*"><div id="msg">···</div>
+<footer><nav id="views"></nav><nav id="tools"></nav><div id="comparing" hidden><span id="refLabel">原图</span><input id="mix" type="range" aria-label="原图透明度" min="0" max="100" value="50"><button id="close">×</button></div></footer>
+<script src="three.min.js"></script><script src="plush.js?v=2"></script><script src="rabbit-materials.js?v=3.0"></script><script src="clay.js?v=4"></script></html>
