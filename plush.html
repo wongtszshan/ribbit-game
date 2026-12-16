@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Mossbrook · 小兔工作室</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f6efdf;
+      color: #324d40;
+      font:
+        600 14px system-ui,
+        "Microsoft Yahei",
+        sans-serif;
+    }
+    header,
+    footer,
+    nav,
+    section {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    header {
+      justify-content: space-between;
+      padding: 0 4%;
+      height: 76px;
+      border-bottom: 1px solid #55411d22;
+    }
+    strong {
+      font-size: 19px;
+    }
+    small {
+      letter-spacing: 3px;
+      color: #a05030;
+      font-size: 11px;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      color: inherit;
+      border: 1px solid #59442322;
+      background: #fffaf080;
+      border-radius: 24px;
+      padding: 10px 17px;
+    }
+    button:hover {
+      border-color: #a35030;
+    }
+    button[aria-pressed="true"] {
+      background: #365748;
+      color: white;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      height: calc(100dvh - 76px);
+    }
+    article {
+      position: relative;
+      min-height: 0;
+      min-width: 0;
+      background: radial-gradient(ellipse at 50% 35%, #fffdf0, #e9ddc5);
+      overflow: hidden;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    aside {
+      padding: 18px 20px;
+      overflow: auto;
+    }
+    h2 {
+      font-size: 24px;
+      margin: 6px 0 16px;
+    }
+    h3 {
+      font-size: 13px;
+      margin: 12px 0 6px;
+      color: #786851;
+    }
+    section {
+      flex-wrap: wrap;
+    }
+    nav,
+    footer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      justify-content: center;
+    }
+    nav {
+      top: 14px;
+    }
+    footer {
+      flex-wrap:wrap;bottom: 15px;
+    }
+    img {
+      width: 100%;
+      border-radius: 13px;
+      cursor: zoom-in;
+    }
+    dialog {
+      padding: 0;
+      border: 0;
+      background: none;
+      max-width: 94vw;
+    }
+    dialog img {
+      max-height: 90vh;
+      object-fit: contain;
+      cursor: zoom-out;
+    }
+    dialog::backdrop {
+      background: #262117bc;
+    }
+    aside button {
+      padding: 7px 10px;
+    }
+    p {
+      font-size: 12px;
+      color: #746751;
+    }
+    @media (max-width: 750px) {
+      main {
+        display: block;
+        height: auto;
+      }
+      article {
+        height: 66dvh;
+      }
+      header {
+        height: 56px;
+      }
+      button {
+        padding: 7px 11px;
+        font-size: 13px;
+      }
+      aside {
+        padding: 16px;
+      }
+      aside img {
+        max-width: 320px;
+      }
+      strong {
+        font-size: 15px;
+      }
+    }
+    nav {
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    nav button {
+      padding: 7px 10px;
+    }
+    @media (max-width: 480px) {
+      nav button {
+        font-size: 12px;
+        padding: 6px;
+      }
+    }
+    @media(max-width:750px){footer{gap:3px}footer button{font-size:12px;padding:6px 7px}}
+  </style>
+  <header>
+    <strong
+      >✿　MOSSBROOK　<small data-t="角色工坊|STUDIO"></small>
+      <small id="modelVersion"></small></strong
+    ><button id="lang">English</button>
+  </header>
+  <main>
+    <article>
+      <canvas></canvas>
+      <nav></nav>
+      <footer></footer>
+    </article>
+    <aside>
+      <a href="index.html?rabbit=plush" style="float:right;color:inherit;font-size:13px" data-t="田园试跑 ↗|Play ↗"></a><small>RABBIT　/　02</small>
+      <h2 data-t="苔溪小兔|Meadow rabbit"></h2>
+      <img src="assets/rabbit-sheet.webp" alt="角色原画" tabindex="0" />
+      <h3 data-t="角色对比|Character"></h3>
+      <section id="finish"></section>
+      <h3 data-t="表情|Expression"></h3>
+      <section id="moods"></section>
+      <h3 data-t="随身装扮|Wardrobe"></h3>
+      <section></section>
+      <h3 data-t="光线|Lighting"></h3>
+      <section></section>
+      <h3 data-t="渲染|Rendering"></h3>
+      <section></section>
+      <p
+        data-t="拖动旋转 · 滚轮缩放 · 点击原画放大|Drag to orbit · Scroll to zoom · Tap artwork"
+      ></p>
+      <a
+        style="color: inherit"
+        href="index.html?rabbit=plush"
+
+        data-t="到田园试跑 →|Try in game →"
+      ></a>
+    </aside>
+  </main>
+  <dialog><img src="assets/rabbit-sheet.webp" alt="Rabbit" /></dialog>
+  <script src="three.min.js"></script>
+  <script src="plush.js?v=2"></script>
+  <script src="rabbit.js?v=2.0.1"></script>
+  <script src="rabbit-materials.js?v=3.0"></script>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      canvas = $("canvas"),
+      T = THREE,
+      studio = new T.Scene(),
+      cam = new T.PerspectiveCamera(31, 1, 0.1, 80),
+      renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true }),
+      classic=dressRabbit(createRabbit()), plush=dressRabbit(createPlushRabbit());
+    let rabbit=plush; plush.version="Studio 2.0";
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    let key = new T.DirectionalLight(0xffebd3, 1.69),
+      sky = new T.HemisphereLight(0xfff8ec, 0xffdfc9, 1.76),
+      rim = new T.DirectionalLight(0xffefc3, 1.85);
+    key.position.set(-4, 7, 5);
+    rim.position.set(3, 4, -4);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    Object.assign(key.shadow.camera, {
+      left: -5,
+      right: 5,
+      top: 5,
+      bottom: -5,
+    });
+    key.shadow.normalBias = 0.012;
+    let plane = new T.Mesh(
+      new T.PlaneGeometry(80, 80),
+      new T.ShadowMaterial({ opacity: 0.14, color: 0x422916 }),
+    );
+    plane.rotation.x = -Math.PI / 2;
+    plane.receiveShadow = true;
+    $("#modelVersion").textContent = rabbit.version || "V1";
+    studio.add(rabbit.root, key, sky, rim, plane);
+    let contact = new T.Group();
+    studio.add(contact);
+    for (let x of [-0.34, 0.34, 0]) {
+      let m = new T.Mesh(
+        new T.CircleGeometry(1, 64),
+        new T.MeshBasicMaterial({
+          transparent: true,
+          depthWrite: false,
+          color: 0x563321,
+          opacity: 0.24,
+        }),
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, 0.006, 0.09);
+      m.scale.set(x ? 0.38 : 1.16, x ? 0.44 : 0.73, 1);
+      contact.add(m);
+      m.material.onBeforeCompile = (s) => {
+        s.vertexShader =
+          "varying vec2 vShadowPos;\n" +
+          s.vertexShader.replace(
+            "#include <begin_vertex>",
+            "vShadowPos=position.xy;\n#include <begin_vertex>",
+          );
+        s.fragmentShader =
+          "varying vec2 vShadowPos;\n" +
+          s.fragmentShader.replace(
+            "#include <opaque_fragment>",
+            "diffuseColor.a *= pow(max(0.,1.-length(vShadowPos)),2.);\n#include <opaque_fragment>",
+          );
+      };
+    }
+    let yaw = 0,
+      pitch = 0.018,
+      zoom = 1,
+      target = 2.13,
+      mode = "idle",
+      en = 0,
+      time = 0,
+      prev = 0;
+    function render(ms) {
+      time +=
+        Math.min(0.06, (ms - prev) / 1000) *
+        { grass:.26,flower:.26, idle: 0.32, walk: 1.12, run: 1.67, plant: 0.54 }[mode];
+      prev = ms;
+      rabbit.pose(time, mode, ms / 1000);
+      let w = canvas.clientWidth,
+        h = canvas.clientHeight;
+      if (
+        w !== canvas.width / renderer.getPixelRatio() ||
+        h !== canvas.height / renderer.getPixelRatio()
+      )
+        renderer.setSize(w, h, false);
+      cam.aspect = w / h;
+      cam.updateProjectionMatrix();
+      let r = Math.max(10.75, 4.6 / cam.aspect) / zoom;
+      cam.position.set(
+        Math.sin(yaw) * r * Math.cos(pitch),
+        target + r * Math.sin(pitch),
+        Math.cos(yaw) * r * Math.cos(pitch),
+      );
+      cam.lookAt(0, target, 0);
+      renderer.render(studio, cam);
+      requestAnimationFrame(render);
+    }
+    requestAnimationFrame(render);
+    canvas.onpointerdown = (e) => canvas.setPointerCapture(e.pointerId);
+    canvas.onpointermove = (e) => {
+      if (canvas.hasPointerCapture(e.pointerId)) {
+        yaw -= e.movementX * 0.009;
+        pitch = T.MathUtils.clamp(pitch + e.movementY * 0.006, -0.05, 0.79);
+      }
+    };
+    canvas.onwheel = (e) => {
+      e.preventDefault();
+      zoom = T.MathUtils.clamp(zoom * Math.exp(-e.deltaY * 0.001), 0.75, 2.75);
+    };
+    function buttons(parent, names, selected, cb) {
+      let list = names.map((name, i) => {
+        let b = document.createElement("button");
+        parent.append(b);
+        b.dataset.t = name;
+        b.ariaPressed = String(selected === i);
+        b.onclick = () => {
+          let on = b.ariaPressed !== "true";
+          if (selected !== null) {
+            list.forEach((o) => (o.ariaPressed = "false"));
+            on = true;
+          }
+          b.ariaPressed = String(on);
+          cb(i, on);
+        };
+        return b;
+      });
+      return list;
+    }
+    buttons(
+      $("nav"),
+      [
+        "正面|Front",
+        "侧面|Side",
+        "背面|Back",
+        "特写|Face",
+        "衣料|Cloth",
+        "皮包|Bag",
+      ],
+      -1,
+      (i) => {
+        yaw = [0, 1.57, Math.PI, 0.21, 0.24, Math.PI - 0.18][i];
+        target = [2.13, 2.13, 2.13, 2.68, 1.07, 1.34][i];
+        zoom = [1, 1, 1, 2.02, 2.55, 3.25][i];
+        pitch = 0.014;
+      },
+    );
+    buttons(
+      $("footer"),
+      ["待机|Idle", "走路|Walk", "奔跑|Run", "播种|Sow","捧花|Bloom","狗尾草|Foxtail"],
+      0,
+      (i) => (mode = ["idle", "walk", "run", "plant","flower","grass"][i]),
+    );
+    buttons($("#finish"), ["正式版|Classic", "绒毛版|Plush"], 1, (i) => {
+      $("#modelVersion").textContent = i ? "Studio 2.0" : "V3.0";
+      studio.remove(rabbit.root);
+      rabbit=i?plush:classic;
+      studio.add(rabbit.root);
+      if(!i && ["flower","grass"].includes(mode)) $("footer button").click();
+      document.querySelectorAll("footer button:nth-child(n+5)").forEach(el=>el.disabled=!i);
+    });
+    let [, moods, a, b, c] = document.querySelectorAll("section");
+    buttons(
+      moods,
+      ["自然|Calm", "好奇|Curious", "开心|Happy", "困倦|Sleepy"],
+      0,
+      (i) => [classic,plush].forEach(r=>r.expression(i)),
+    );
+    buttons(a, ["鼠尾草|Sage", "雾蓝|Blue"], 0, (i) => [classic,plush].forEach(r=>r.blue(i)));
+    buttons(a, ["背包|Pack"], null, (_, on) => [classic,plush].forEach(r=>r.pack(on)))[0].ariaPressed =
+      "true";
+    buttons(b, ["晴日|Day", "黄昏|Dusk", "阴天|Cloud"], 0, (i) => {
+      key.color.setHex([0xffebd3, 0xffb16b, 0xf3faff][i]);
+      key.intensity = [1.69, 1.87, 0.75][i];
+      sky.color.setHex([0xfff8ec, 0xc6bbef, 0xd2ebff][i]);
+      $("article").style.backgroundColor = ["#e9ddc5", "#edb58c", "#cadadf"][i];
+      $("article").style.backgroundImage =
+        "radial-gradient(ellipse at 50% 35%,#fffdf0,transparent)";
+    });
+    buttons(c, ["局部遮蔽|AO", "投影|Shadow"], null, (i, on) => {
+      if (i) {
+        plane.visible = contact.visible = key.castShadow = on;
+      } else [classic,plush].forEach(r=>r.ao(on));
+    }).forEach((o) => (o.ariaPressed = "true"));
+    function translate() {
+      document
+        .querySelectorAll("[data-t]")
+        .forEach((o) => (o.textContent = o.dataset.t.split("|")[en]));
+      $("#lang").textContent = en ? "中文" : "English";
+      document.documentElement.lang = en ? "en" : "zh-CN";
+    }
+    $("#lang").onclick = () => {
+      en = 1 - en;
+      translate();
+    };
+    translate();
+    $("img").onclick = () => $("dialog").showModal();
+    $("dialog").onclick = () => $("dialog").close();
+  </script>
+</html>

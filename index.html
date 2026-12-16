@@ -346,6 +346,7 @@
 <script src="lighting.js?v=6.9"></script>
 <script src="rabbit.js?v=2.0.1"></script>
 <script src="rabbit-materials.js?v=3.0"></script>
+<script>if(new URLSearchParams(location.search).get("rabbit")==="plush")document.write('<script src="plush.js?v=2"><\/script>')</script>
 <script>
   const studioName = new URLSearchParams(location.search).get("studio"), flowerStudy=studioName==="flowers",artStudy=flowerStudy||studioName==="a03";
   let studyFocus=null;
@@ -1194,7 +1195,7 @@
   }
   // The studio faces +Z. Keep the game's -Z navigation and collision origin.
   const bunny = group(S, 0, 0, 8),
-    rabbit = dressRabbit(createRabbit());
+    rabbit = dressRabbit(typeof createPlushRabbit === "function" ? createPlushRabbit() : createRabbit());
   rabbit.root.scale.setScalar(0.545);
   rabbit.root.rotation.y = PI;
   bunny.add(rabbit.root);
