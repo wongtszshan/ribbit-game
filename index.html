@@ -341,8 +341,9 @@
 <script src="three.min.js"></script>
 <script src="landscape.js?v=6.9"></script>
 <script src="stream.js?v=6.9"></script>
-<script src="market.js?v=5.1"></script>
-<script src="botany.js?v=6.4"></script>
+<script src="seasons.js?v=7.4"></script>
+<script src="market.js?v=7.4"></script>
+<script src="botany.js?v=7.4"></script>
 <script src="lighting.js?v=6.9"></script>
 <script src="plush.js?v=4.1"></script>
 <script src="rabbit-mesh.js?v=4.1"></script>
@@ -438,6 +439,7 @@
 
   const stream = makeStream();
   const terrain = landscape();
+  const joinery = makeJoinery();
   const rivers = riverside();
   let walls = [];
   function house(x, z, shop) {
@@ -1497,8 +1499,8 @@
       for (let j = 0; j < 11; j++) {
         let a = j * 0.288 + 0.116;
         for (let k = -5; k <= 5; k++) {
-          let tile = B(
-            p,
+          let tile = shape(
+            p, joinery.tile,
             [0xa64426, 0xc4542c, 0xb24920, 0xb95c38][(rand() * 4) | 0],
             side * a,
             5.18 - a * 0.675 + (shop ? .065+.017*sin(k*37+j*8) : 0),
@@ -1547,6 +1549,7 @@
     }
     B(p, wood, 0, 3.6, 2.154, 0.06, 0.67, 0.04);
     B(p, wood, 0, 3.6, 2.154, 0.67, 0.063, 0.04);
+    joinery.facade(p,shop);
     if (!shop) {
       for (let j = -5; j <= 5; j++) {
         let a = j * 0.28;
@@ -1597,6 +1600,8 @@
       let xx = x + 1.4 * i;
       B(world, wood, xx, 0.46, z, 0.14, 0.92, 0.145).rotation.z =
         sin(i) * 0.049;
+      B(world,0xb07a49,xx,.934,z,.186,.071,.189);
+      for(const y of [.32,.69]) E(world,dark,xx,y,z+.078,.023,.023,.009);
       if (i < N)
         for (let y of [0.32, 0.69])
           B(world, 0xb07a49, xx + 0.7, y, z, 1.44, 0.114, 0.1);
@@ -2529,6 +2534,7 @@
     }),
   );
   S.add(rain);
+  const skyLife=meadowWeather();
   let savedMinute = -1;
   const valley = valleyLighting();
   function weather(dt, t, p) {
@@ -2568,6 +2574,7 @@
       }
       rainGeo.attributes.position.needsUpdate = true;
     }
+    skyLife(t*.001,p,cold);
   }
   // The cottage is a separate cutaway stage with its own lights and collision map.
   const room = new T.Scene(),
@@ -2879,6 +2886,7 @@
     E(interior, dark, side * 4.715, 2.32, -1.67, 0.057, 0.14, 0.14);
     plank(side * 4.72, 1.876, -1.67, 0.044, 0.398, 0.035, green);
   }
+  const updateHome=cottageLife(interior);
   room.add(new T.HemisphereLight(0xfff2d5, 0xf8c4a0, 1.27));
   const daylight = put(room, new T.DirectionalLight(0xffe3b5, 1.95), -3, 8, 4);
   daylight.castShadow = true;
@@ -2909,7 +2917,7 @@
     note.hidden = true;
   }
   function roomFrame(t, p) {
-    daylight.intensity = wetDay() ? 1.1 : 1.87;
+    updateHome(t);
     glow.intensity = fireOn ? 8 + 0.65 * sin(t * 0.009) : 0;
     flames.visible = fireOn;
     flames.children.forEach(

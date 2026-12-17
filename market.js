@@ -55,6 +55,7 @@ function riverside() {
   function bridge(z) {
     const p = group(world, -6, 0, z),
       half = z === 1 ? 1.28 : 1.37;
+    joinery.crossing(p,z,half,deck);
     function span(x, u, d, h, w, b, k) {
       const y = deck(x, z),
         dy = deck(u, z) - y;
@@ -96,7 +97,7 @@ function riverside() {
         for (let h of [0.66, 0.707])
           board(p, dark, x, y + h, d, 0.195, 0.031, 0.2);
         if (j < 2) {
-          span(x, x + 1.215, d, 0.772, 0.133, 0.143, honey);
+
           span(x, x + 1.215, d, 0.368, 0.081, 0.084, wood);
           span(x, x + 1.215, d * 0.83, -0.192, 0.215, 0.186, edge);
         }

@@ -258,8 +258,8 @@ function createBotany() {
         new T.Color(0x6f8b39),
       ]);
   }
-  function template(k, low = false) {
-    const key = k + ":" + low;
+  function template(k, low = false, stage = 3) {
+    const key = k + ":" + low + ":" + stage;
     if (cache.has(key)) return cache.get(key);
     seed = 1307 + Math.abs(k) * 3271;
     pos = [];
@@ -286,80 +286,87 @@ function createBotany() {
         );
       }
     } else if (k < 0) plant(0, 0, -1 - k);
-    else if (k >= 40 || (k >= 6 && k <= 9)) {
-      plant(
-        0,
-        0,
-        k === 9 ? 6 : cup ? 2 : sunflower ? 4 : k === 6 ? 2 : 5 + (k % 3),
-      );
-    } else {
-      // Vegetables share growth habits. Fruit and leaf pigments come from the inventory.
-      const root = [0, 10, 14, 20, 22, 25, 26].includes(k),
-        leafy = [3, 11, 13, 21, 23, 24, 28].includes(k);
-      if (root) {
-        grid(8, 10, (t, u) => {
-          const v = radial(u * TAU).multiplyScalar(
-            (k === 0 || k === 25 ? 0.107 : 0.145) *
-              Math.pow(sin(t * PI), 0.52) *
-              (0.52 + t * 0.71),
-          );
-          v.y = -0.123 + t * 0.307;
-          return [v, tint(0x7d4226, pigment, min(1, t * 1.65))];
-        });
-        origin.y = 0.158;
+    else if (k===8 && stage===3) plant(0,0,4);
+    else {
+      const is=(...ids)=>ids.includes(k), ripe=stage===3, early=stage===1,
+        size=ripe?1:.53, color=tint(0x9db950,pigment,ripe?1:.34);
+      function fan(base,n,len,width,height,type){
+        for(let j=0;j<n;j++)
+          leaf(base,j*2.4,len*(.7+.3*rnd()),width,height*(.8+.4*rnd()),height*(.21+.47*rnd()),type)
       }
-      if (leafy || root || k === 4 || k === 31) {
-        for (let j = 0; j < 10; j++)
-          leaf(
-            origin,
-            j * 2.4,
-            leafy ? 0.17 + rnd() * 0.115 : 0.109 + rnd() * 0.13,
-            leafy ? 0.094 : 0.026,
-            0.24 + rnd() * 0.21,
-            0.13 + rnd() * 0.12,
-            j % 2 ? 4 : 3,
-          );
-        if (!root) {
-          for (let j = 0; j < 8; j++)
-            bead(
-              vec(0.071 * cos(j * 0.785), 0.11, 0.071 * sin(j * 0.785)),
-              0.117,
-              0.135,
-              pigment,
-              up,
-              7,
-            );
-          stalk(vec(0, 0.2, 0), vec(0.038, 0.317, 0), 0.027, 0);
-        }
-      } else {
-        const stem = stalk(origin, vec(0.045, 0.55, 0), 0.018, 2);
-        for (let j = 0; j < 8; j++) {
-          const a = j * 2.4,
-            b = stem.getPoint(0.2 + j * 0.105);
-          leaf(b, a, 0.157, 0.055, 0.151, 0.133, 4);
-          if (j % 2 === 0) {
-            const q = b.clone().addScaledVector(radial(a), 0.082);
-            q.y -= 0.016;
-            const long = [2, 15, 16, 17, 19, 38].includes(k);
-            bead(
-              q,
-              long ? 0.057 : k === 32 ? 0.049 : 0.084,
-              long ? 0.129 : 0.077,
-              pigment,
-              up,
-              9,
-            );
-            for (let l = 0; l < 3; l++)
-              leaf(
-                q.clone().addScaledVector(up, long ? 0.119 : 0.073),
-                l * 2.09,
-                0.056,
-                0.016,
-                0.019,
-                0.042,
-                3,
-              );
+      if(k>=40 || is(6,7,8,9)){
+        // Stem length, inflorescence and blossom diameter per species.
+        const [height,form,r]=[
+          [.56,'spike',.048],[.43,'bells',.042],[.27,'cup',.11],[.34,'five',.12],
+          [.67,'spike',.031],[.46,'cluster',.076],[.5,'cluster',.055],[.65,'star',.16],
+          [.59,'double',.128],[.44,'double',.117],[.58,'double',.16],[.53,'bells',.067],
+          [.4,'double',.104],[.51,'crest',.072],[.47,'double',.14],[.34,'bells',.051],
+          [.49,'trumpet',.125],[.33,'cup',.097],[.38,'five',.13],[.61,'spray',.091]
+        ][k-40] || [k===8?.78:k===7?.46:.51,k===7?'cup':k===9?'five':'ray',k===7?.153:.112]
+        const narrow=is(7,40,42,44,55,56), end=vec(.065,height,0)
+        fan(origin,early?4:7,.2,narrow?.025:.064,narrow?.42:.26,narrow?1:3)
+        if(!early){
+          const stem=stalk(origin,end,.015,1)
+          for(let i=1;i<4;i++) leaf(stem.getPoint(i*.17),i*2.4,.114,.029,.09,.06,3)
+          if(!ripe) bead(end,.042,.067,color)
+          else if(form==='spike'||form==='crest'){
+            for(let i=0;i<16;i++){
+              const q=stem.getPoint(.68+i*.021).addScaledVector(radial(i*2.4),r*.78)
+              bead(q,r*(1-i*.024),r*1.26,pigment)
+            }
+          }else if(form==='bells'||form==='spray'){
+            for(let i=0;i<4;i++){
+              const b=stem.getPoint(.58+i*.14), q=b.clone().add(vec(.105,.022,.05*cos(i*PI)))
+              stalk(b,q,.006,0)
+              if(form==='spray') head(q,i,r,true,1)
+              else bead(q.addScaledVector(up,-r),r,r*1.32,pigment)
+            }
+          }else if(form==='cluster'){
+            for(let i=0;i<8;i++)head(end.clone().addScaledVector(radial(i*2.4),.038*Math.sqrt(i)).addScaledVector(up,.075-.013*i),i*2.4,r,true,1)
+          }else{
+            cup=form==='cup'||form==='double'
+            head(end,1,r,form==='five'||form==='star',1)
+            if(form==='double')head(end.clone().addScaledVector(up,.04),1,r*.68,false,1)
+            if(form==='trumpet')bead(end.clone().addScaledVector(up,.052),.049,.063,0xffad25)
           }
+        }
+      }else if(is(0,10,14,20,22,25,26,27)){
+        const bulb=is(14,26,27), rootRadius=[.094,.138,.114,.123,.142,.108,.095,.057][[0,10,14,20,22,25,26,27].indexOf(k)]
+        if(!early){
+          bead(vec(0,.012,0),rootRadius*size,(bulb?.128:.176)*size,color)
+          origin.y=.125*size
+          if(is(10,26))for(let j=0;j<5;j++)bead(radial(j*TAU/5).multiplyScalar(rootRadius*size),size*.049,size*.085,color)
+        }
+        fan(origin,early?4:9,bulb?.13:.256,bulb?.018:k===0?.026:.063,bulb?.63:.42,bulb?1:is(0,25)?4:3)
+      }else if(is(3,4,11,13,21,23,24,28,31,37)){
+        const vine=is(4,31)
+        fan(origin,early?5:11,vine?.345:.26,k===37?.028:.091,vine?.19:.405,is(28,13,21)?4:3)
+        if(!early&&!is(24,28)){
+          const q=vec(0,(k===37?.32:.163)*size,0)
+          bead(q,.168*size,(k===37?.22:.16)*size,color)
+          if(k===37) fan(q.clone().addScaledVector(up,.18*size),8,.123,.027,.23,1)
+          else for(let j=0;j<10;j++){
+            const b=q.clone().addScaledVector(radial(j*TAU/10),size*(vine?.107:.099))
+            if(is(11,21)) b.y+=size*(.084+.022*sin(j*5))
+            bead(b,size*(vine?.085:.071),size*(vine?.147:.097),k===31&&j%2?tint(color,0x245628,.46):color)
+          }
+        }
+      }else{
+        const tall=is(12,17,19,29,30,33,35,36,38), h=tall?.83:k===5?.32:.59,
+          stem=stalk(origin,vec(.035,h,0),tall?.028:.017,2)
+        for(let j=0;j<(early?5:9);j++){
+          const a=j*2.4,b=stem.getPoint(.22+j*.094)
+          leaf(b,a,is(17,38)?.31:.184,k===17?.038:.066,.166,.134,is(5,34)?4:3)
+          if(early||j%3!==1)continue
+          const long=is(2,12,15,16,17,19,38),rad=([.083,.068,.056,.06,.045,.032,.065,.079,.041,.051,.079,.045,.092,.043,.091,.086,.054,.073][[1,2,5,12,15,16,17,18,19,29,30,32,33,34,35,36,38,39].indexOf(k)]||.08)*size,
+            len=long?.14*size:rad,axis=radial(a).multiplyScalar(.31).add(up).normalize(),
+            q=b.clone().addScaledVector(radial(a),.091).addScaledVector(up,-len*.46)
+          const top=q.clone().addScaledVector(axis,len)
+          stalk(b,top,.008,a)
+          bead(q,rad,len,color,axis)
+          if(is(32,34,18,29,38))for(let i=0;i<(k===34?10:3);i++)
+            bead(q.clone().addScaledVector(radial(i*2.4),rad*.95).addScaledVector(up,-i*rad*.35),rad*.78,len,color,axis)
+          for(let i=0;i<3;i++)leaf(top,i*2.09,.046,.014,.021,.041,3)
         }
       }
     }
@@ -419,9 +426,7 @@ function createBotany() {
   const crop = (parent, d, x, z) => {
     const fraction = d.age / (d.need || 2),
       mature = fraction >= 1;
-    const flower = (d.k >= 6 && d.k <= 9) || d.k >= 40;
-    const model = mature ? d.k : flower && fraction >= 0.5 ? -1 : -20;
-    const o = new T.Mesh(template(model), mat);
+    const o = new T.Mesh(template(d.k,false,mature?3:fraction>=.6?2:1),mat);
     o.scale.setScalar(
       (mature ? (d.k === 8 ? 1.44 : 1) : 0.36 + 0.7 * fraction) *
         (1 + 0.076 * sin(x * 11 + z * 6)),
