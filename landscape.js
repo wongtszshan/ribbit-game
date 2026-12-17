@@ -1,4 +1,4 @@
-// Mossbrook 5.3 — metres, +Z south. The original village remains at sea level.
+// Mossbrook 7.5 — metres, +Z south. Shared by scenery, movement and camera.
 function landscape() {
   const smooth = (x, a, b) => T.MathUtils.smoothstep(x, a, b);
   const coast = (x) => 86 + 3.8 * sin(x * 0.11) + 2 * sin(x * 0.19 + 0.8);
@@ -6,10 +6,14 @@ function landscape() {
   const inside = (x, z) =>
     abs(x) < 96 && z > -92 && beach(x, z) < -0.5 && (z > -79 || abs(x + 6) > 9);
   function height(x, z) {
-    const extent = max(abs(x), abs(z));
-    if (extent <= 40) return 0;
-    const land = smooth(extent, 40, 62),
-      bank = smooth(stream.distance(x, z), 1.6, 24);
+    // Rounded flat pad for the village. Blend through the orchard instead
+    // of starting the mountains at the edges of a square.
+    const pad = hypot(max(0,abs(x)-14),max(0,abs(z)-8));
+    if (pad<=3.5) return 0;
+    const radius = hypot(x,z);
+    const land = smooth(radius,29,65);
+    const valley = abs(x+6);
+    const bank = smooth(valley,4,25)*smooth(stream.distance(x,z),1.5,9);
     const roll =
       2.7 +
       1.55 * sin(0.092 * x + 0.052 * z) +
@@ -23,9 +27,23 @@ function landscape() {
       12 * bump(45, -75, 25) +
       8 * bump(-63, 41, 24);
     const ridge = 14 * smooth(max(abs(x), -z), 93, 114);
-    const d = beach(x, z);
+    // Low, asymmetric foothills flank the three crossings. Leave the mill
+    // and its fenced approach level and preserve the existing shoreline.
+    const d = beach(x,z);
+    const relief = smooth(pad,3.5,15)*(1-smooth(radius,39,62));
+    let hills = 0, mill = 1;
+    if (relief>0) {
+      mill = smooth(hypot(max(0,abs(x-1)-3.9),max(0,abs(z+27)-8)),0,8);
+      const shoulder = smooth(valley,4,16)*smooth(stream.distance(x,z),1.5,7);
+      const folds = .37*sin(.21*x+.11*z)+.26*cos(.27*z-.09*x);
+      hills = relief*shoulder*mill*(
+        .65+folds+2.8*bump(29,-3,11)+3.8*bump(22,26,14)
+        +2.6*bump(-32,13,14)+3.4*bump(-26,-22,13)+3*bump(21,-32,14)
+        +1.9*bump(-20,34,11)
+      );
+    }
     return (
-      (land * bank * (roll + peaks) + ridge) * (1 - smooth(d, -26, -7)) -
+      (hills + mill * land * bank * (roll + peaks) + ridge) * (1 - smooth(d, -26, -7)) -
       0.145 * smooth(d, -5, 0) -
       1.7 * smooth(d, 0, 5)
     );

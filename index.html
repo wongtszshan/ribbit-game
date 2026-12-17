@@ -339,7 +339,7 @@
 <script src="atlas.js?v=5.4"></script>
 <script src="village.js?v=5.4"></script>
 <script src="three.min.js"></script>
-<script src="landscape.js?v=6.9"></script>
+<script src="landscape.js?v=7.5"></script>
 <script src="stream.js?v=6.9"></script>
 <script src="seasons.js?v=7.4"></script>
 <script src="market.js?v=7.4"></script>
@@ -718,7 +718,7 @@
       )
         return;
     }
-    const o = put(world, new T.Mesh(shrubForm(kind), shrubMat), x, y, z);
+    const o = put(world, new T.Mesh(shrubForm(kind), shrubMat), x, y || terrain.height(x,z), z);
     o.rotation.y = x * 1.7 + z;
     o.scale.set(size, size * (kind === 1 ? 0.8 : 1), size * 0.89);
     o.castShadow = o.receiveShadow = true;
@@ -743,7 +743,7 @@
     const bark = birch ? 0xc7b99a : dark;
     const height = fruit ? 4.5 * s : 3.05 + 3.14 * s + (birch ? 0.83 : 0);
     const radius = s * (birch ? 0.28 : 0.456);
-    const p = group(world, x, 0, z);
+    const p = group(world, x, terrain.height(x,z), z);
     const turn = sin(x + z) * 0.043;
     const trunk = shape(
       p,
@@ -805,7 +805,7 @@
       ).rotation.z = -Math.atan2(span, cy - base);
       crown(
         x + cos(a) * span,
-        cy,
+        p.position.y + cy,
         z - sin(a) * span,
         fruit ? 3.14 : (birch ? 3.22 : 4.08) * s,
       );
@@ -813,7 +813,7 @@
     p.traverse((o) => {
       if (o.isMesh) o.userData.forest = true;
     });
-    crown(x, height + (birch ? 1.91 : 1.27) * s, z, (birch ? 3.98 : 5.24) * s);
+    crown(x, p.position.y + height + (birch ? 1.91 : 1.27) * s, z, (birch ? 3.98 : 5.24) * s);
     walls.push([x, z, radius + 0.25, radius + 0.25]);
   }
   oak(stream.edge(9.8,1)+1.35, 9.8, 1.15);
@@ -978,7 +978,7 @@
         reach = 1.88 + 0.19 * cos(j * 2.3 + i);
       const X = x + reach * sin(a),
         Z = z + reach * cos(a),
-        Y = 2.43 + 0.19 * sin(j * 4 + i * 2);
+        Y = terrain.height(x,z) + 2.43 + 0.19 * sin(j * 4 + i * 2);
       E(apples, 0xd43d1e, X, Y, Z, 0.164, 0.167, 0.152);
       L(apples, dark, X, Y + 0.211, Z, 0.022, 0.164);
       E(apples, green, X + 0.072, Y + 0.211, Z, 0.084, 0.036, 0.056);
@@ -1098,7 +1098,7 @@
         world,
         i % 2 ? green : 0x91ab51,
         x + 1.35 * sin(a),
-        0.109,
+        terrain.height(x+1.35*sin(a),z+1.35*cos(a)) + 0.109,
         z + 1.35 * cos(a),
         0.091,
         0.174,
@@ -1114,6 +1114,7 @@
   stream.dress();
   terrain.build(clockU,brook.uniforms.tintWater);
 
+  const localBladeY = [];
   let blade = [],
     colors = [];
   for (let i = 0; i < 8300; i++) {
@@ -1149,8 +1150,10 @@
           [Z * 0.54, -X * 0.54],
         ];
       let tint = rand() * 0.15;
+      const soil = terrain.height(u,w);
       function v(q, n, k) {
-        blade.push(q[0] + side[n][0] * k, q[1], q[2] + side[n][1] * k);
+        localBladeY.push(max(0,q[1]));
+        blade.push(q[0] + side[n][0] * k, soil + q[1], q[2] + side[n][1] * k);
         let t = max(0, q[1] / h);
         colors.push(
           0.123 + t * (0.23 + tint),
@@ -1173,6 +1176,7 @@
     }
   }
   const grassGeo = new T.BufferGeometry();
+  grassGeo.setAttribute("bladeHeight",new T.Float32BufferAttribute(localBladeY,1));
   grassGeo.setAttribute("position", new T.Float32BufferAttribute(blade, 3));
   grassGeo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   const grassMat = new T.MeshBasicMaterial({
@@ -1182,10 +1186,10 @@
   grassMat.onBeforeCompile = (shader) => {
     shader.uniforms.time = clockU;
     shader.vertexShader =
-      "uniform float time;\n" +
+      "uniform float time; attribute float bladeHeight;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
-        "vec3 transformed=position; transformed.x+=position.y*.25*sin(time*1.7+position.x*1.3+position.z);",
+        "vec3 transformed=position; transformed.x+=bladeHeight*.25*sin(time*1.7+position.x*1.3+position.z);",
       );
   };
   let meadow = new T.Mesh(grassGeo, grassMat);
@@ -3018,11 +3022,11 @@
         (1 - Math.exp(-18 * dt));
       step += s * 3.2;
     } else step = 0;
-    p.y =
-      abs(p.x + 6) < 2.625 && abs(p.z - 1) < 1.18
-        ? rivers.deck(p.x+6,1)
-        : inside ? 0 : terrain.height(p.x,p.z);
-    if (p.x > 2.78 && p.x < 8.78 && p.z > 0.2 && p.z < 3.5) p.y = 0.136;
+    // Resolve all crossings before animation, fishing and camera updates.
+    const span = abs(p.z-1)<1.18 ? 1 : abs(abs(p.z)-28.4)<1.21 ? 28.4 : 0;
+    p.y = inside ? 0 : span && abs(p.x+6)<2.625 ? rivers.deck(p.x+6,span)
+      : p.x>2.78 && p.x<8.78 && p.z>.2 && p.z<3.5 ? .136
+      : terrain.height(p.x,p.z);
     positionName(p);
     atlas.tick(p,t);
     bend = max(0, bend - dt * 1.9);
@@ -3052,7 +3056,6 @@
     }
     sails.rotation.z = t * 0.00023;
     apples.visible = D.appleDay !== D.day;
-    if (abs(p.x + 6) < 2.625 && abs(abs(p.z) - 28.4) < 1.21) p.y = rivers.deck(p.x+6,28.4);
     let target = p.clone();
     target.y += 1.46;
     if(studyFocus)target.copy(studyFocus);
@@ -3160,7 +3163,7 @@
   update();
   requestAnimationFrame(frame);
 </script>
-<script src="meadow-study.js?v=6.9"></script>
+<script src="meadow-study.js?v=7.5"></script>
 <script>
   if(flowerStudy){
     const plantsModule=document.createElement("script");

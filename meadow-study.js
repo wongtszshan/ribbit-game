@@ -1,4 +1,4 @@
-// A03 lighting study. The live game never loads this module.
+// Village detailing and optional comparison controls.
 (() => {
   const q = new URLSearchParams(location.search);
   let enabled = q.get("look") !== "old",
@@ -117,6 +117,7 @@
   }
   const blades = new T.BufferGeometry();
   blades.setAttribute("position", new T.Float32BufferAttribute(tips, 3));
+  blades.setAttribute("bladeHeight",new T.Float32BufferAttribute(tips.filter((_,i)=>i%3===1),1));
   blades.setAttribute("color", new T.Float32BufferAttribute(shades, 3));
   const fringe = new T.Mesh(blades, grass);
   fringe.receiveShadow = true;
@@ -427,7 +428,7 @@
           reach = r * (3.6 + random() * 1.6);
         const p = new T.Vector3(0, -0.08 + j * 0.062, 0).applyMatrix4(matrix);
         const point = (a, d, k) =>
-          new T.Vector3(x + cos(a) * reach * d, h * k, z + sin(a) * reach * d);
+          new T.Vector3(x + cos(a) * reach * d, terrain.height(x,z) + h * k, z + sin(a) * reach * d);
         const elbow = point(a, 0.57, 0.59 + j * 0.04),
           knuckle = point(a + 0.19, 1, 0.71 + j * 0.04);
         limb(p, elbow, r * 0.51, trunk.material);
@@ -507,6 +508,11 @@
     }
   }
   const reedGeo = new T.BufferGeometry();
+  reedGeo.setAttribute("bladeHeight", new T.Float32BufferAttribute(reeds.filter((_,i)=>i%3===1),1));
+  for(let i=0;i<reeds.length;i+=9){
+    const y=terrain.height(reeds[i]+.028,reeds[i+2]);
+    for(const j of [1,4,7]) reeds[i+j]+=y;
+  }
   reedGeo.setAttribute("position", new T.Float32BufferAttribute(reeds, 3));
   reedGeo.setAttribute("color", new T.Float32BufferAttribute(tints, 3));
   const tuft = new T.Mesh(reedGeo, grass);
